@@ -100,6 +100,24 @@ body.ko-display main.wrap{max-width:none;width:100%}
 .result-table td:last-child{color:#b0c5cc}
 .result-table tr:first-child{background:#e4bf6512}
 @media(max-width:600px){.result-table td{padding:8px 5px}.result-table th{padding:8px 5px}.result-podium{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Private tournament finances */
+.finance-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px;margin:12px 0 18px}
+.finance-metric{border:1px solid #b4e9ef35;background:#102831;border-radius:12px;padding:12px}
+.finance-metric b{font-size:clamp(19px,2.4vw,27px);color:#a0fff0;display:block;margin-top:3px;font-variant-numeric:tabular-nums}
+.finance-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+.finance-pane{min-width:0}
+.finance-table td:first-child{overflow-wrap:anywhere}
+.finance-table td:last-child{text-align:right}
+.finance-check{display:inline-flex;align-items:center;gap:7px;letter-spacing:0;margin:0;font-size:13px;font-weight:650;cursor:pointer}
+.finance-check input{width:20px;height:20px;accent-color:#27e6ce;margin:0;flex-shrink:0}
+.finance-check.paid{color:#a0fff0}
+.finance-share{display:grid;grid-template-columns:1fr minmax(75px,115px) minmax(65px,1fr);align-items:center;gap:8px;margin:6px 0}
+.finance-share input{text-align:right;font-variant-numeric:tabular-nums}
+.finance-share output{text-align:right;font-weight:750;color:#a0fff0;font-variant-numeric:tabular-nums}
+.finance-valid{color:#a0fff0}.finance-invalid{color:#ffb5a7}
+.finance-payout{margin-top:22px;border-top:1px solid #b4e9ef35;padding-top:16px}
+@media(max-width:750px){.finance-layout{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -117,13 +135,30 @@ body.ko-display main.wrap{max-width:none;width:100%}
 <section id="liveQr" class="card hidden"><h2>LIVE AM HANDY</h2><div class="row"><div id="qr"></div><div><b>Turnier live verfolgen</b><p class="muted tiny">QR-Code scannen und Spielstände, Tabellen und Turnierbaum ansehen.</p><button id="copyLink">LIVE-LINK KOPIEREN</button></div></div></section>
 
 <section id="admin" class="hidden">
- <div class="tabs"><button class="active" data-admin="setup">TURNIER</button><button data-admin="players">SPIELER</button><button data-admin="scores">ERGEBNISSE</button><button data-admin="cloud">INTERNET & QR</button></div>
+ <div class="tabs"><button class="active" data-admin="setup">TURNIER</button><button data-admin="players">SPIELER</button><button data-admin="finance">STARTGELD & PREISPOOL</button><button data-admin="scores">ERGEBNISSE</button><button data-admin="cloud">INTERNET & QR</button></div>
  <section id="adminSetup" class="card">
   <h2>Turniereinstellungen</h2><div class="formrow"><div><label>TURNIERNAME</label><input id="titleInput" value="FLIGHT CLUB 501 STEELDART TURNIER"></div><div><label>SPIELMODUS</label><select id="format"><option value="groups">Gruppen + K.-o.</option></select></div><div><label>SPIELWEISE GRUPPEN</label><select id="groupLegs"><option value="2">First to 2</option><option value="3">First to 3</option><option value="4">First to 4</option><option value="5">First to 5</option></select></div><div><label>SPIELWEISE K.-O.</label><select id="koLegs"><option value="4">First to 4</option><option value="5">First to 5</option><option value="6">First to 6</option><option value="7">First to 7</option></select></div><div><label>ANZAHL DARTBOARDS</label><select id="boardCount"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6" selected>6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option></select></div><div><label>QUALIFIKATION</label><select id="qualify"><option value="4" selected>Top 4 je Gruppe</option><option value="2">Top 2 je Gruppe</option></select></div></div>
   <div class="row" style="margin-top:14px"><button class="primary" id="saveSettings">EINSTELLUNGEN SPEICHERN</button><button id="generate">SPIELPLAN ERSTELLEN</button><button class="ghost" id="reset">TURNIER ZURÜCKSETZEN</button></div>
   <p class="notice" style="margin-top:14px">Der Spielplan verteilt Begegnungen automatisch auf die ausgewählte Anzahl an Boards. Für eine faire Gruppenphase sollten die Gruppen möglichst gleich groß sein.</p>
  </section>
  <section id="adminPlayers" class="card hidden"><h2>Spielerverwaltung</h2><div class="row"><div style="flex:1;min-width:180px"><label>NEUER SPIELER</label><input id="newPlayer" placeholder="Spielername eingeben"></div><button class="primary" id="addPlayer" style="margin-top:20px">HINZUFÜGEN</button></div><div class="player-list" id="playerList" style="margin-top:14px"></div><div class="row" style="margin-top:14px"><button id="samplePlayers">BEISPIELSPIELER LADEN</button><button id="clearPlayers" class="ghost">ALLE ENTFERNEN</button></div><p class="muted tiny">Spieler können vor dem Erstellen des Spielplans hinzugefügt oder entfernt werden.</p></section>
+
+ <section id="adminFinance" class="card hidden"><h2>Startgeld & Preispool</h2>
+  <div id="financeSummary" class="finance-summary"></div>
+  <div class="finance-layout">
+   <div class="finance-pane"><h3>ZAHLUNGSLISTE</h3><div id="paymentRows" class="table-scroll"></div></div>
+   <div class="finance-pane"><h3>PREISPOOL EINSTELLEN</h3>
+    <div class="formrow"><div><label for="entryFee">STARTGELD PRO SPIELER (€)</label><input id="entryFee" type="number" min="0" max="100000" step="0.01" inputmode="decimal"></div><div><label for="poolMode">PREISPOOL</label><select id="poolMode"><option value="auto">Aus bezahlten Startgeldern</option><option value="fixed">Fester Betrag (€)</option></select></div>
+     <div id="poolShareWrap"><label for="poolShare">ANTEIL DER STARTGELDER (%)</label><input id="poolShare" type="number" min="0" max="100" step="0.01" inputmode="decimal"></div><div id="fixedPoolWrap" class="hidden"><label for="fixedPool">FESTER PREISPOOL (€)</label><input id="fixedPool" type="number" min="0" max="1000000" step="0.01" inputmode="decimal"></div></div>
+    <h3 style="margin-top:20px">PROZENTUALE VERTEILUNG</h3><div id="financeShares"></div>
+    <div class="row"><button id="addPrizeRank">+ PLATZ</button><button id="removePrizeRank">− PLATZ</button><strong id="financeTotal" class="tiny"></strong></div>
+    <button class="primary" id="saveFinance" style="margin-top:14px;width:100%">EINSTELLUNGEN SPEICHERN</button>
+    <p id="financeSaved" class="tiny muted" role="status"></p>
+   </div>
+  </div>
+  <div id="financePayout" class="finance-payout hidden"></div>
+  <p class="tiny muted" style="margin-top:18px">Zahlungsstatus und Preispool-Einstellungen werden nur lokal auf diesem Verwaltungsgerät gespeichert und nicht im öffentlichen Live-Link veröffentlicht.</p>
+ </section>
  <section id="adminScores" class="card hidden"><h2>Ergebnisse eintragen</h2><div id="scoreEditor"></div></section>
  <section id="adminCloud" class="card hidden"><h2>Internet-Livebetrieb verbinden</h2><p class="muted tiny">Für Live-Synchronisation auf verschiedenen Handys benötigt die App eine Firebase-Realtime-Database und eine öffentlich erreichbare Hosting-Adresse. Ohne Cloud-Verbindung läuft sie lokal auf diesem Gerät.</p>
  <div class="notice">1. Erstelle ein Projekt unter <b>console.firebase.google.com</b> und aktiviere Realtime Database.<br>2. Kopiere die Web-App-Konfiguration hier hinein.<br>3. Stelle die Datenbankregeln passend zu deinem Sicherheitsbedarf ein. Die unten beschriebene offene Testregel ist nicht für sensible/private Daten geeignet.</div>
@@ -139,12 +174,13 @@ body.ko-display main.wrap{max-width:none;width:100%}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
 const $=id=>document.getElementById(id), KEY='flightclub501_tournament_v1', CFG='flightclub501_firebase_config';
-const initial=()=>({title:'FLIGHT CLUB 501 STEELDART TURNIER',players:[],groups:[],matches:[],ko:[],boardCount:6,groupLegs:3,koLegs:4,qualify:4,generated:false,tournamentId:'default',createdAt:Date.now()});
+const financeDefaults=()=>({paid:[],feeCents:0,poolMode:'auto',poolShare:100,fixedCents:0,shares:[50,30,20]});
+const initial=()=>({finance:financeDefaults(),title:'FLIGHT CLUB 501 STEELDART TURNIER',players:[],groups:[],matches:[],ko:[],boardCount:6,groupLegs:3,koLegs:4,qualify:4,generated:false,tournamentId:'default',createdAt:Date.now()});
 let data= new URLSearchParams(location.search).get('live')==='1'?initial():load(), db=null, ref=null, suppress=false, liveMode=new URLSearchParams(location.search).get('live')==='1';
 function load(){try{return {...initial(),...(JSON.parse(localStorage.getItem(KEY))||{})}}catch{return initial()}}
 function saveLocal(){localStorage.setItem(KEY,JSON.stringify(data));render()}
 function save(){saveLocal();if(!liveMode&&!suppress){if(ref&&firebase.auth().currentUser){const target=attachCloud();ref=target;publishCurrent(target).catch(()=>{})}else status('Nur lokal gespeichert – bitte Cloud verbinden, damit Handys aktualisiert werden.')}} 
-function publishCurrent(target){status('Synchronisiere …');return target.set(data).then(()=>{status('Online · zuletzt synchronisiert '+new Date().toLocaleTimeString('de-AT'));setLiveSync('Online · synchronisiert')}).catch(e=>{status('Cloud-Fehler: '+e.message);setLiveSync('Nicht veröffentlicht · Cloud-Fehler');throw e})}
+function publishCurrent(target){status('Synchronisiere …');return target.set(publicData()).then(()=>{status('Online · zuletzt synchronisiert '+new Date().toLocaleTimeString('de-AT'));setLiveSync('Online · synchronisiert')}).catch(e=>{status('Cloud-Fehler: '+e.message);setLiveSync('Nicht veröffentlicht · Cloud-Fehler');throw e})}
 function status(t){$('cloudStatus').textContent=t}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function id(){return Math.random().toString(36).slice(2,10)}
@@ -152,15 +188,15 @@ function setView(which){if(which==='admin')document.body.classList.remove('ko-di
 $('viewAdmin').onclick=()=>setView('admin');$('viewLive').onclick=()=>setView('live');
 function showTab(tab){if(tab==='results'&&!tournamentFinished())tab='matches';if(tab==='tables')tab='matches';document.body.classList.toggle('ko-display',tab==='ko');const overview=tab==='matches';document.body.classList.toggle('group-display',overview);document.body.classList.toggle('matches-display',overview);document.querySelectorAll('#liveTabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));[['liveOverview','matches'],['liveKo','ko'],['liveQr','qrview'],['liveResults','results']].forEach(([id,t])=>{const el=$(id);el.classList.toggle('hidden',t!==tab);el.dataset.active=t===tab?'1':''});placeLiveQr();updateVerticalSize()}
 document.querySelectorAll('#liveTabs button').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
-function showAdmin(tab){document.querySelectorAll('[data-admin]').forEach(b=>b.classList.toggle('active',b.dataset.admin===tab));['setup','players','scores','cloud'].forEach(t=>$('admin'+t[0].toUpperCase()+t.slice(1)).classList.toggle('hidden',t!==tab))}
+function showAdmin(tab){document.querySelectorAll('[data-admin]').forEach(b=>b.classList.toggle('active',b.dataset.admin===tab));['setup','players','finance','scores','cloud'].forEach(t=>$('admin'+t[0].toUpperCase()+t.slice(1)).classList.toggle('hidden',t!==tab))}
 document.querySelectorAll('[data-admin]').forEach(b=>b.onclick=()=>showAdmin(b.dataset.admin));
 function addPlayer(name){name=name.trim();if(!name)return;if(data.players.some(p=>p.toLowerCase()===name.toLowerCase()))return alert('Diesen Spieler gibt es bereits.');data.players.push(name);save()}
 $('addPlayer').onclick=()=>{addPlayer($('newPlayer').value);$('newPlayer').value=''};
 $('newPlayer').addEventListener('keydown',e=>{if(e.key==='Enter')$('addPlayer').click()});
 $('samplePlayers').onclick=()=>{let names=Array.from({length:31},(_,i)=>'Spieler '+(i+1));names.forEach(n=>{if(!data.players.includes(n))data.players.push(n)});save()};
-$('clearPlayers').onclick=()=>{if(confirm('Alle Spieler entfernen?')){data.players=[];data.generated=false;data.matches=[];data.groups=[];save()}};
-function renderPlayers(){$('playerList').innerHTML=data.players.map((p,i)=>`<span class="tag">${esc(p)} <button aria-label="entfernen" style="padding:0 4px;border:0;background:none;color:#68f5e2" onclick="removePlayer(${i})">×</button></span>`).join('')||'<span class="muted tiny">Noch keine Spieler eingetragen.</span>'}
-window.removePlayer=i=>{if(data.generated)return alert('Spielplan zuerst zurücksetzen.');data.players.splice(i,1);save()};
+$('clearPlayers').onclick=()=>{if(confirm('Alle Spieler entfernen?')){data.players=[];data.generated=false;data.matches=[];data.groups=[];data.ko=[];delete data.koSize;data.finance=financeData();data.finance.paid=[];save()}};
+function renderPlayers(){$('playerList').innerHTML=data.players.map((p,i)=>`<span class="tag">${esc(p)} <span class="${financeData().paid.includes(p)?'finance-valid':'muted'}">${financeData().paid.includes(p)?'✓ bezahlt':'· offen'}</span> <button aria-label="entfernen" style="padding:0 4px;border:0;background:none;color:#68f5e2" onclick="removePlayer(${i})">×</button></span>`).join('')||'<span class="muted tiny">Noch keine Spieler eingetragen.</span>'}
+window.removePlayer=i=>{if(data.generated)return alert('Spielplan zuerst zurücksetzen.');const removed=data.players.splice(i,1)[0];data.finance=financeData();data.finance.paid=data.finance.paid.filter(n=>n!==removed);save()};
 $('saveSettings').onclick=()=>{data.title=$('titleInput').value.trim()||'FLIGHT CLUB 501 STEELDART TURNIER';data.boardCount=+$('boardCount').value;data.groupLegs=+$('groupLegs').value;data.koLegs=+$('koLegs').value;data.qualify=+$('qualify').value;assignBoards();save();alert('Einstellungen gespeichert.')};
 function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function createSchedule(){if(data.players.length<4)return alert('Bitte mindestens 4 Spieler eintragen.');if(data.generated&&!confirm('Spielplan neu erstellen? Alle bisherigen Ergebnisse gehen verloren.'))return;
@@ -296,7 +332,98 @@ function renderResults(){
  }
 }
 
-function render(){ $('eventTitle').textContent=data.title;$('phaseText').textContent=tournamentFinished()?'Turnier beendet':data.generated?(allDone()?'Gruppenphase abgeschlossen':'Gruppenphase · '+data.players.length+' Spieler'):'Turnier bereit';let total=data.matches.length+data.ko.length,done=data.matches.filter(m=>m.status==='done').length+data.ko.filter(m=>m.status==='done').length;$('progressText').textContent=done+'/'+total;$('progressBar').style.width=(total?done/total*100:0)+'%';renderPlayers();renderScores();renderMatches();renderTables();renderKo();renderResults();updateQr()}
+
+function publicData(){const {finance,...rest}=data;return rest}
+function financeData(){
+ const f={...financeDefaults(),...(data.finance||{})};
+ f.paid=Array.isArray(f.paid)?[...new Set(f.paid.filter(n=>data.players.includes(n)))]:[];
+ f.shares=Array.isArray(f.shares)&&f.shares.length?f.shares:financeDefaults().shares;
+ return f;
+}
+function money(cents){return new Intl.NumberFormat('de-AT',{style:'currency',currency:'EUR'}).format(cents/100)}
+function toCents(value){return Math.round(Number(value)*100)}
+function financePool(f){return f.poolMode==='fixed'?f.fixedCents:Math.round(f.paid.length*f.feeCents*f.poolShare/100)}
+function shareTotal(shares){return shares.reduce((sum,n)=>sum+Math.round(n*100),0)}
+function validShares(shares){return shares.length>0&&shares.every(n=>Number.isFinite(n)&&n>=0&&n<=100)&&shareTotal(shares)===10000}
+function prizeCents(pool,shares){
+ if(!validShares(shares))return [];
+ const exact=shares.map(n=>pool*Math.round(n*100)/10000),amounts=exact.map(Math.floor);
+ const order=exact.map((n,i)=>({i,frac:n-amounts[i]})).sort((a,b)=>b.frac-a.frac||a.i-b.i);
+ let remaining=pool-amounts.reduce((a,b)=>a+b,0);
+ for(let i=0;i<remaining;i++)amounts[order[i%order.length].i]++;
+ return amounts;
+}
+function actualPayouts(rows,amounts){
+ const payouts=[];
+ for(const rank of [...new Set(rows.filter(r=>r.place!==null).map(r=>r.place))]){
+   const tied=rows.filter(r=>r.place===rank),total=amounts.slice(rank-1,rank-1+tied.length).reduce((a,b)=>a+b,0);
+   const each=Math.floor(total/tied.length),extra=total%tied.length;
+   tied.forEach((r,i)=>payouts.push({...r,cents:each+(i<extra?1:0)}));
+ }
+ return payouts;
+}
+function persistFinance(f){if(liveMode)return;data.finance=f;localStorage.setItem(KEY,JSON.stringify(data));}
+function renderPaymentRows(){
+ if(liveMode)return;
+ const f=financeData();
+ $('paymentRows').innerHTML=data.players.length?'<table class="finance-table"><thead><tr><th>SPIELER</th><th>ZAHLUNG</th></tr></thead><tbody>'+data.players.map((p,i)=>`<tr><td><b>${esc(p)}</b></td><td><label class="finance-check ${f.paid.includes(p)?'paid':''}"><input type="checkbox" data-pay-index="${i}" ${f.paid.includes(p)?'checked':''} aria-label="Startgeld bezahlt: ${esc(p)}"><span>${f.paid.includes(p)?'Bezahlt':'Offen'}</span></label></td></tr>`).join('')+'</tbody></table>':'<p class="muted">Noch keine Spieler eingetragen.</p>';
+}
+function financeDraft(){
+ const f=financeData();
+ return {...f,feeCents:toCents($('entryFee').value),poolMode:$('poolMode').value,poolShare:Number($('poolShare').value),fixedCents:toCents($('fixedPool').value),shares:[...$('financeShares').querySelectorAll('input')].map(e=>e.value.trim()===''?NaN:Number(e.value))};
+}
+function drawFinanceShares(shares){
+ $('financeShares').innerHTML=shares.map((n,i)=>`<div class="finance-share"><label for="prizeShare${i}">${i+1}. PLATZ</label><input id="prizeShare${i}" type="number" min="0" max="100" step="0.01" inputmode="decimal" value="${Number.isFinite(n)?n:''}" aria-label="Anteil Platz ${i+1} in Prozent"><output id="prizeAmount${i}">–</output></div>`).join('');
+}
+function updateFinancePreview(){
+ const f=financeDraft(),valid=validShares(f.shares),pool=financePool(f),ok=Number.isFinite(pool)&&pool>=0;
+ $('poolShareWrap').classList.toggle('hidden',f.poolMode==='fixed');
+ $('fixedPoolWrap').classList.toggle('hidden',f.poolMode!=='fixed');
+ const amounts=valid&&ok?prizeCents(pool,f.shares):[];
+ f.shares.forEach((n,i)=>{$('prizeAmount'+i).textContent=amounts.length?money(amounts[i]):'–'});
+ $('financeTotal').textContent=(f.shares.every(Number.isFinite)?(shareTotal(f.shares)/100).toLocaleString('de-AT'):'–')+' % / 100 %';
+ $('financeTotal').className='tiny '+(valid?'finance-valid':'finance-invalid');
+ $('removePrizeRank').disabled=f.shares.length<=1;
+ $('addPrizeRank').disabled=f.shares.length>=Math.max(4,data.players.length);
+ const received=f.paid.length*f.feeCents,open=(data.players.length-f.paid.length)*f.feeCents;
+ $('financeSummary').innerHTML=`<div class="finance-metric"><span class="muted tiny">BEZAHLT</span><b>${f.paid.length} / ${data.players.length}</b></div><div class="finance-metric"><span class="muted tiny">EINGENOMMEN</span><b>${Number.isFinite(received)?money(received):'–'}</b></div><div class="finance-metric"><span class="muted tiny">NOCH OFFEN</span><b>${Number.isFinite(open)?money(open):'–'}</b></div><div class="finance-metric"><span class="muted tiny">PREISPOOL</span><b>${ok?money(pool):'–'}</b></div>`;
+}
+function renderFinancePayout(){
+ const host=$('financePayout'),f=financeData(),finished=tournamentFinished();
+ host.classList.toggle('hidden',!finished);
+ if(!finished){host.innerHTML='';return}
+ const amounts=prizeCents(financePool(f),f.shares),payouts=actualPayouts(finalPlacements(),amounts),paidOut=payouts.reduce((sum,r)=>sum+r.cents,0);
+ host.innerHTML='<h3>AUSZAHLUNG NACH ENDPLATZIERUNG</h3>'+(amounts.length?'<div class="table-scroll"><table class="finance-table"><thead><tr><th>PLATZ</th><th>SPIELER</th><th>PREISGELD</th></tr></thead><tbody>'+payouts.filter(r=>r.cents>0).map(r=>`<tr><td>${r.place}.</td><td>${esc(r.name)}</td><td><b>${money(r.cents)}</b></td></tr>`).join('')+'</tbody></table></div><p class="muted tiny">Auszahlung gesamt: '+money(paidOut)+' · Nicht zugeteilt: '+money(financePool(f)-paidOut)+'. Bei Gleichplatzierungen werden die Preisgelder der belegten Plätze gleichmäßig geteilt.</p>':'<p class="muted">Bitte eine gültige Verteilung von 100 % speichern.</p>');
+}
+function renderFinance(){
+ if(liveMode)return;
+ const f=financeData();
+ $('entryFee').value=(f.feeCents/100).toFixed(2);
+ $('poolMode').value=f.poolMode;
+ $('poolShare').value=f.poolShare;
+ $('fixedPool').value=(f.fixedCents/100).toFixed(2);
+ drawFinanceShares(f.shares);renderPaymentRows();updateFinancePreview();renderFinancePayout();
+}
+$('paymentRows').addEventListener('change',e=>{
+ if(liveMode||!e.target.matches('[data-pay-index]'))return;
+ const name=data.players[Number(e.target.dataset.payIndex)];if(!name)return;
+ const f=financeData();f.paid=e.target.checked?[...new Set([...f.paid,name])]:f.paid.filter(n=>n!==name);
+ persistFinance(f);renderPaymentRows();updateFinancePreview();renderFinancePayout();renderPlayers();
+});
+['entryFee','poolShare','fixedPool','poolMode','financeShares'].forEach(idv=>$(idv).addEventListener('input',()=>{updateFinancePreview();$('financeSaved').textContent='Noch nicht gespeichert.'}));
+$('addPrizeRank').onclick=()=>{const f=financeDraft();f.shares.push(0);drawFinanceShares(f.shares);updateFinancePreview();$('financeSaved').textContent='Noch nicht gespeichert.'};
+$('removePrizeRank').onclick=()=>{const f=financeDraft();if(f.shares.length>1)f.shares.pop();drawFinanceShares(f.shares);updateFinancePreview();$('financeSaved').textContent='Noch nicht gespeichert.'};
+$('saveFinance').onclick=()=>{
+ if(liveMode)return;
+ const f=financeDraft();
+ if(!['entryFee','poolShare','fixedPool'].every(idv=>$(idv).checkValidity())||!Number.isFinite(f.feeCents)||!Number.isFinite(f.fixedCents)||!Number.isFinite(f.poolShare)||!validShares(f.shares)||![...$('financeShares').querySelectorAll('input')].every(e=>e.checkValidity())){
+   $('financeSaved').textContent='Bitte gültige Beträge eingeben. Die Verteilung muss genau 100 % ergeben.';return;
+ }
+ f.poolShare=Math.round(f.poolShare*100)/100;f.shares=f.shares.map(n=>Math.round(n*100)/100);
+ persistFinance(f);renderFinance();$('financeSaved').textContent='Einstellungen gespeichert.';
+};
+
+function render(){ $('eventTitle').textContent=data.title;$('phaseText').textContent=tournamentFinished()?'Turnier beendet':data.generated?(allDone()?'Gruppenphase abgeschlossen':'Gruppenphase · '+data.players.length+' Spieler'):'Turnier bereit';let total=data.matches.length+data.ko.length,done=data.matches.filter(m=>m.status==='done').length+data.ko.filter(m=>m.status==='done').length;$('progressText').textContent=done+'/'+total;$('progressBar').style.width=(total?done/total*100:0)+'%';renderPlayers();renderFinance();renderScores();renderMatches();renderTables();renderKo();renderResults();updateQr()}
 function syncInputs(){$('boardCount').value=boardCount();$('titleInput').value=data.title;$('groupLegs').value=data.groupLegs;$('koLegs').value=data.koLegs;$('qualify').value=data.qualify}
 function updateQr(){let url=location.href.split(/[?#]/)[0]+'?live=1&t='+encodeURIComponent(liveMode?viewerTournament():data.tournamentId||'default');$('publicUrl').value=url;$('livePhoneLink').href=url;['qr','qrAdmin','qrLiveBanner'].forEach(idv=>{let el=$(idv);if(!el||el.dataset.qrUrl===url)return;el.innerHTML='';if(window.QRCode){new QRCode(el,{text:url,width:idv==='qrLiveBanner'?104:128,height:idv==='qrLiveBanner'?104:128,colorDark:'#111111',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M});el.dataset.qrUrl=url;}})}
 $('copyLink').onclick=$('copyAdminLink').onclick=()=>navigator.clipboard?.writeText($('publicUrl').value).then(()=>alert('Live-Link kopiert.')).catch(()=>alert($('publicUrl').value));
@@ -304,8 +431,8 @@ const fixedConfig={"apiKey":"AIzaSyC19EmfCC34XCu3TUNWpieN4hy3LeH6wBs","authDomai
 function viewerTournament(){const t=new URLSearchParams(location.search).get('t')||'default';return /^[a-zA-Z0-9_-]{1,80}$/.test(t)?t:'invalid'}
 function attachCloud(){if(!firebase.apps.length)firebase.initializeApp(fixedConfig);db=firebase.database();return db.ref('flightclub501/tournaments/'+(liveMode?viewerTournament():data.tournamentId||'default'))}
 function setLiveSync(t){$('liveSync').textContent=t}
-function receive(s){if(s.exists()){data={...initial(),...s.val(),tournamentId:s.key};for(const k of ['players','groups','matches','ko'])data[k]=data[k]||[];assignBoards();syncInputs();render();setLiveSync('Live · '+new Date().toLocaleTimeString('de-AT'));}else if(liveMode){$('phaseText').textContent='Turnier noch nicht veröffentlicht';}}
-$('connectCloud').onclick=async()=>{try{if(liveMode)return;const target=attachCloud();const email=prompt('Administrator E-Mail');if(!email)return;const pw=prompt('Administrator Passwort');if(!pw)return;await firebase.auth().signInWithEmailAndPassword(email,pw);const snap=await target.get();if(snap.exists()){if(!data.generated)receive(snap);else if(JSON.stringify(snap.val())!==JSON.stringify(data)&&!confirm('Lokale Turnierdaten online veröffentlichen? Abbrechen lädt den Online-Stand.'))receive(snap);}ref=target;localStorage.setItem('flightclubCloudEnabled','1');await publishCurrent(target);}catch(e){status('Verbindung fehlgeschlagen: '+e.message);alert(e.message)}};
+function receive(s){if(s.exists()){const privateFinance=!liveMode&&data.tournamentId===s.key?financeData():financeDefaults();const {finance:ignoredFinance,...remote}=s.val();data={...initial(),...remote,tournamentId:s.key,finance:privateFinance};for(const k of ['players','groups','matches','ko'])data[k]=data[k]||[];assignBoards();syncInputs();render();setLiveSync('Live · '+new Date().toLocaleTimeString('de-AT'));}else if(liveMode){$('phaseText').textContent='Turnier noch nicht veröffentlicht';}}
+$('connectCloud').onclick=async()=>{try{if(liveMode)return;const target=attachCloud();const email=prompt('Administrator E-Mail');if(!email)return;const pw=prompt('Administrator Passwort');if(!pw)return;await firebase.auth().signInWithEmailAndPassword(email,pw);const snap=await target.get();if(snap.exists()){if(!data.generated)receive(snap);else if(JSON.stringify(snap.val())!==JSON.stringify(publicData())&&!confirm('Lokale Turnierdaten online veröffentlichen? Abbrechen lädt den Online-Stand.'))receive(snap);}ref=target;localStorage.setItem('flightclubCloudEnabled','1');await publishCurrent(target);}catch(e){status('Verbindung fehlgeschlagen: '+e.message);alert(e.message)}};
 $('disconnectCloud').onclick=()=>{ref=null;localStorage.setItem('flightclubCloudEnabled','0');firebase.auth().signOut().catch(()=>{});status('Lokaler Modus aktiv.');setLiveSync('Nur lokal')};
 try{let c=localStorage.getItem(CFG);if(c)$('firebaseConfig').value=c}catch{}
 if(liveMode){$('admin').classList.add('hidden');$('viewAdmin').classList.add('hidden');showTab('tables')}else setView('live');
