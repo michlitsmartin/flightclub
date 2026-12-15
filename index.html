@@ -33,6 +33,25 @@ footer{text-align:center;color:#777;font-size:11px;padding:25px}
 .live-bottom-qr{position:sticky;bottom:0;z-index:20;display:flex;justify-content:center;padding:8px 12px;background:#14191c;border-top:1px solid #147d73;margin-top:12px}.live-bottom-qr .live-phone-qr{flex-direction:row;gap:12px;flex-wrap:wrap;justify-content:center}.live-bottom-qr .live-phone-qr a{padding:10px}.live-bottom-qr .live-phone-qr span{font-size:14px}
 .matches-display main.wrap{max-width:none;width:100%;box-sizing:border-box;padding:12px 16px 24px}.matches-display #liveMatches{overflow-y:auto;overscroll-behavior-y:contain;scroll-behavior:auto;align-content:start;scrollbar-width:thin}.matches-display #verticalAuto{display:inline-block}
 .live-bottom-qr{padding:4px 8px;margin-top:6px}.live-bottom-qr .live-phone-qr a{padding:8px}.live-bottom-qr .live-phone-qr img,.live-bottom-qr .live-phone-qr canvas{width:104px!important;height:104px!important}
+
+/* Flight Club — dark glass design, shared by every view */
+:root{--bg:#061014;--panel:rgba(20,42,48,.65);--panel2:rgba(38,66,73,.55);--text:#f2fbfc;--muted:#b0c5cc;--line:rgba(180,235,239,.18);--red:#27e6ce;--red2:#a0fff0;color-scheme:dark}
+body{background:radial-gradient(ellipse at 12% 12%,#155c59 0,transparent 42%),radial-gradient(ellipse at 92% 70%,#123b58 0,transparent 48%),linear-gradient(145deg,#07151c,#080d15 65%,#10292e);background-attachment:fixed;min-height:100vh}
+header,.card,.board,.match,.live-bottom-qr{background:linear-gradient(145deg,rgba(190,245,250,.13),rgba(17,37,48,.66));border:1px solid rgba(188,242,245,.24);box-shadow:inset 0 1px 0 rgba(255,255,255,.13),0 8px 26px rgba(0,0,0,.24);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+header{background:rgba(9,27,34,.88);border-radius:0 0 20px 20px}
+.card,.board{border-radius:20px}.card.red{border-color:rgba(75,245,219,.48);box-shadow:inset 0 1px 0 rgba(220,255,250,.22),0 8px 28px #001c2380}
+.match{border-radius:15px;background:rgba(6,23,31,.46)}
+button,.btn,.tag{background:linear-gradient(155deg,rgba(210,250,255,.16),rgba(20,43,54,.68));border:1px solid rgba(180,235,239,.25);border-radius:13px;box-shadow:inset 0 1px 0 #ffffff20;color:#f2fbfc}
+button:hover,.btn:hover{border-color:#7afce8;background-color:#17615c}
+button.primary,.tabs button.active,.group-buttons button.active{background:linear-gradient(145deg,#81f8e4,#159b91);color:#062825;border-color:#a1fff1;box-shadow:0 3px 14px #14c9b52b,inset 0 1px 0 #ffffff70}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid #8cfff0;outline-offset:3px}
+input,select,textarea{background:rgba(3,18,26,.64);border:1px solid rgba(178,229,237,.27);border-radius:12px;color:#f2fbfc}option{background:#102832;color:#f2fbfc}label,.sub{color:#c3dce0}
+h1,h2,h3{color:#efffff}h2{letter-spacing:.065em}.score,.board .now{color:#83ffeb}
+.pill{background:rgba(24,178,160,.17);border-color:#54cbbd;color:#a0fff0}.progress{background:#06141dbb;box-shadow:inset 0 1px 4px #0006}.progress>i{background:linear-gradient(90deg,#159e99,#8affeb)}
+table{border-collapse:separate;border-spacing:0}th{background:rgba(10,30,39,.48);color:#c1dce2;border-bottom:1px solid #b4e9ef33}td{border-bottom:1px solid #b4e9ef1c}tbody tr:nth-child(even){background:#b4e9ef09}tr.top{background:#30d8b90e}tr.top td:first-child{border-left-color:#5bf4da}
+.notice{background:rgba(17,94,92,.24);border-left-color:#5bf4da;color:#e3f7f8}.live-bottom-qr{border-radius:18px;background:rgba(9,28,36,.9)}.live-phone-qr a,#qr,#qrAdmin{background:#fff;box-shadow:none}.live-phone-qr a{border:0}.live-phone-qr strong{color:#a0fff0}footer{color:#b0c5cc}
+@supports not (backdrop-filter:blur(1px)){.card,.board,.match{background:#173039}}
+@media(max-width:600px){.card,.board{border-radius:15px}header{border-radius:0 0 14px 14px}}
 </style>
 </head>
 <body>
