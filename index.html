@@ -63,11 +63,11 @@ footer{text-align:center;color:#777;font-size:11px;padding:25px}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
 const $=id=>document.getElementById(id), KEY='flightclub501_tournament_v1', CFG='flightclub501_firebase_config';
-const initial=()=>({title:'FLIGHT CLUB 501 STEELDART TURNIER',players:[],groups:[],matches:[],ko:[],boardCount:6,groupLegs:3,koLegs:4,qualify:4,generated:false,createdAt:Date.now()});
+const initial=()=>({title:'FLIGHT CLUB 501 STEELDART TURNIER',players:[],groups:[],matches:[],ko:[],boardCount:6,groupLegs:3,koLegs:4,qualify:4,generated:false,tournamentId:'default',createdAt:Date.now()});
 let data= new URLSearchParams(location.search).get('live')==='1'?initial():load(), db=null, ref=null, suppress=false, liveMode=new URLSearchParams(location.search).get('live')==='1';
 function load(){try{return {...initial(),...(JSON.parse(localStorage.getItem(KEY))||{})}}catch{return initial()}}
 function saveLocal(){localStorage.setItem(KEY,JSON.stringify(data));render()}
-function save(){saveLocal();if(ref&&!suppress&&!liveMode&&firebase.auth().currentUser)ref.set(data).catch(e=>status('Cloud-Fehler: '+e.message))}
+function save(){saveLocal();if(ref&&!suppress&&!liveMode&&firebase.auth().currentUser){const target=attachCloud();if(ref.key!==target.key){ref.off();ref=target;}ref.set(data).catch(e=>status('Cloud-Fehler: '+e.message))}}
 function status(t){$('cloudStatus').textContent=t}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function id(){return Math.random().toString(36).slice(2,10)}
@@ -90,9 +90,9 @@ function createSchedule(){if(data.players.length<4)return alert('Bitte mindesten
 data.title=$('titleInput').value.trim()||data.title;data.boardCount=+$('boardCount').value;data.groupLegs=+$('groupLegs').value;data.koLegs=+$('koLegs').value;data.qualify=+$('qualify').value;
 let count=Math.ceil(data.players.length/8), groups=Array.from({length:count},(_,i)=>({name:String.fromCharCode(65+i),players:[]}));shuffle(data.players).forEach((p,i)=>groups[i%count].players.push(p));
 let matches=[];groups.forEach(g=>{for(let i=0;i<g.players.length;i++)for(let j=i+1;j<g.players.length;j++)matches.push({id:id(),group:g.name,a:g.players[i],b:g.players[j],aLegs:null,bLegs:null,board:null,status:'open',round:'group'})});
-data.groups=groups;data.matches=matches;data.ko=[];data.generated=true;assignBoards();save();showAdmin('scores')}
+data.tournamentId=crypto.randomUUID();data.createdAt=Date.now();data.groups=groups;data.matches=matches;data.ko=[];data.generated=true;assignBoards();save();showAdmin('scores')}
 $('generate').onclick=createSchedule;
-$('reset').onclick=()=>{if(confirm('Das gesamte Turnier wirklich zurücksetzen?')){data=initial();save();syncInputs();}};
+$('reset').onclick=()=>{if(confirm('Das gesamte Turnier wirklich zurücksetzen?')){data=initial();data.tournamentId=crypto.randomUUID();save();syncInputs();}};
 function standings(group){let rows=group.players.map(name=>({name,sp:0,w:0,l:0,for:0,against:0,pts:0}));let map=Object.fromEntries(rows.map(r=>[r.name,r]));data.matches.filter(m=>m.group===group.name&&m.status==='done').forEach(m=>{let a=map[m.a],b=map[m.b];if(!a||!b)return;a.sp++;b.sp++;a.for+=m.aLegs;a.against+=m.bLegs;b.for+=m.bLegs;b.against+=m.aLegs;if(m.aLegs>m.bLegs){a.w++;b.l++;a.pts+=2}else{b.w++;a.l++;b.pts+=2}});return rows.sort((a,b)=>b.pts-a.pts||(b.for-b.against)-(a.for-a.against)||b.for-a.for||a.name.localeCompare(b.name))}
 function allDone(){return data.matches.every(m=>m.status==='done')}
 function boardCount(){return Math.max(1,Math.min(10,Number(data.boardCount)||6))}
@@ -109,12 +109,13 @@ function renderTables(){$('liveTables').innerHTML=data.groups.length?data.groups
 function renderKo(){$('bracket').innerHTML=data.ko.length?['Achtelfinale','Viertelfinale','Halbfinale','Finale'].map(r=>{let ms=data.ko.filter(m=>m.round===r);return ms.length?`<h3 style="margin:17px 0 8px">${r.toUpperCase()}</h3><div class="grid">${ms.map(m=>`<div class="span-6">${matchEditor(m,true)}</div>`).join('')}</div>`:''}).join(''):'<p class="muted">Der K.-o.-Baum wird automatisch erstellt, sobald alle Gruppenspiele abgeschlossen sind.</p>'}
 function render(){ $('eventTitle').textContent=data.title;$('phaseText').textContent=data.generated?(allDone()?'Gruppenphase abgeschlossen':'Gruppenphase · '+data.players.length+' Spieler'):'Turnier bereit';let total=data.matches.length+data.ko.length,done=data.matches.filter(m=>m.status==='done').length+data.ko.filter(m=>m.status==='done').length;$('progressText').textContent=done+'/'+total;$('progressBar').style.width=(total?done/total*100:0)+'%';renderPlayers();renderScores();renderMatches();renderTables();renderKo();updateQr()}
 function syncInputs(){$('boardCount').value=boardCount();$('titleInput').value=data.title;$('groupLegs').value=data.groupLegs;$('koLegs').value=data.koLegs;$('qualify').value=data.qualify}
-function updateQr(){let url=location.href.split('?')[0]+'?live=1';$('publicUrl').value=url;['qr','qrAdmin'].forEach(idv=>{let el=$(idv);if(!el)return;el.innerHTML='';if(window.QRCode)new QRCode(el,{text:url,width:128,height:128,colorDark:'#111111',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M})})}
+function updateQr(){let url=location.href.split(/[?#]/)[0]+'?live=1&t='+encodeURIComponent(liveMode?viewerTournament():data.tournamentId||'default');$('publicUrl').value=url;['qr','qrAdmin'].forEach(idv=>{let el=$(idv);if(!el)return;el.innerHTML='';if(window.QRCode)new QRCode(el,{text:url,width:128,height:128,colorDark:'#111111',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M})})}
 $('copyLink').onclick=$('copyAdminLink').onclick=()=>navigator.clipboard?.writeText($('publicUrl').value).then(()=>alert('Live-Link kopiert.')).catch(()=>alert($('publicUrl').value));
 const fixedConfig={"apiKey":"AIzaSyC19EmfCC34XCu3TUNWpieN4hy3LeH6wBs","authDomain":"turnier-flight-club.firebaseapp.com","databaseURL":"https://turnier-flight-club-default-rtdb.europe-west1.firebasedatabase.app","projectId":"turnier-flight-club","storageBucket":"turnier-flight-club.firebasestorage.app","messagingSenderId":"650611275354","appId":"1:650611275354:web:d455c6387db77517b1ca63"};
-function attachCloud(){if(!firebase.apps.length)firebase.initializeApp(fixedConfig);db=firebase.database();return db.ref('flightclub501/tournaments/default')}
-function receive(s){if(s.exists()){data={...initial(),...s.val()};for(const k of ['players','groups','matches','ko'])data[k]=data[k]||[];assignBoards();syncInputs();render();}}
-$('connectCloud').onclick=async()=>{try{if(liveMode)return;const target=attachCloud();const email=prompt('Administrator E-Mail');if(!email)return;const pw=prompt('Administrator Passwort');if(!pw)return;await firebase.auth().signInWithEmailAndPassword(email,pw);const snap=await target.get();if(snap.exists()){receive(snap)}else await target.set(data);if(ref)ref.off();ref=target;ref.on('value',receive,e=>status(e.message));status('Verbunden');}catch(e){status('Verbindung fehlgeschlagen: '+e.message);alert(e.message)}};
+function viewerTournament(){const t=new URLSearchParams(location.search).get('t')||'default';return /^[a-zA-Z0-9_-]{1,80}$/.test(t)?t:'invalid'}
+function attachCloud(){if(!firebase.apps.length)firebase.initializeApp(fixedConfig);db=firebase.database();return db.ref('flightclub501/tournaments/'+(liveMode?viewerTournament():data.tournamentId||'default'))}
+function receive(s){if(s.exists()){data={...initial(),...s.val(),tournamentId:s.key};for(const k of ['players','groups','matches','ko'])data[k]=data[k]||[];assignBoards();syncInputs();render();}else if(liveMode){$('phaseText').textContent='Turnier noch nicht veröffentlicht';}}
+$('connectCloud').onclick=async()=>{try{if(liveMode)return;const target=attachCloud();const email=prompt('Administrator E-Mail');if(!email)return;const pw=prompt('Administrator Passwort');if(!pw)return;await firebase.auth().signInWithEmailAndPassword(email,pw);const snap=await target.get();if(snap.exists()){receive(snap)}else await target.set(data);if(ref)ref.off();ref=target;status('Verbunden');}catch(e){status('Verbindung fehlgeschlagen: '+e.message);alert(e.message)}};
 $('disconnectCloud').onclick=()=>{if(ref)ref.off();ref=null;db=null;status('Lokaler Modus aktiv.')};
 try{let c=localStorage.getItem(CFG);if(c)$('firebaseConfig').value=c}catch{}
 if(liveMode){$('admin').classList.add('hidden');$('viewAdmin').classList.add('hidden');showTab('matches')}else setView('live');
