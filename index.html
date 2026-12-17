@@ -121,6 +121,14 @@ body.ko-display main.wrap{max-width:none;width:100%}
 
 .ko-round.de-straight .ko-node:before{display:none!important}.ko-round.de-straight .ko-node:after{width:28px}
 .de-lower .ko-round:not(:first-child) .ko-match:before{width:14px}
+
+/* Vertical live scrolling for the full knockout bracket */
+.ko-display #verticalAuto{display:inline-block}
+.ko-display #bracket{overflow-y:auto;overscroll-behavior-y:contain;scroll-behavior:auto;scrollbar-width:thin;padding:0 3px 8px;min-height:0}
+.ko-view-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.ko-view-heading h2{margin:0}
+.ko-view-controls{display:flex;gap:6px;flex-wrap:wrap}
+.ko-view-controls button{padding:7px 11px;font-size:12px}
 </style>
 </head>
 <body>
@@ -133,7 +141,7 @@ body.ko-display main.wrap{max-width:none;width:100%}
 <div class="tabs" id="liveTabs"><button class="active" data-tab="matches">LIVE-ÜBERSICHT · SPIELE & GRUPPEN</button><button id="verticalAuto" onclick="toggleVertical()">⏸ Pause</button><button data-tab="ko">K.-O.-RUNDE</button><button id="resultsTab" data-tab="results" class="hidden">PLATZIERUNGEN</button><button data-tab="qrview">LIVE-QR</button></div>
 <div id="liveOverview"><section id="liveMatches" class="grid"></section>
 <section id="liveTables" class="grid"></section></div>
-<section id="liveKo" class="card hidden"><h2>K.-O.-RUNDE</h2><div id="bracket"></div></section>
+<section id="liveKo" class="card hidden"><div class="ko-view-heading"><h2>K.-O.-RUNDE</h2><div class="ko-view-controls"><button id="koUp" onclick="moveKo(-1)" aria-label="Im Turnierbaum nach oben scrollen">↑ Oben</button><button id="koDown" onclick="moveKo(1)" aria-label="Im Turnierbaum nach unten scrollen">↓ Unten</button></div></div><div id="bracket" tabindex="0" aria-label="K.-o.-Turnierbaum, vertikal scrollbar"></div></section>
 <section id="liveResults" class="card hidden"><div id="resultContent"></div></section>
 <section id="liveQr" class="card hidden"><h2>LIVE AM HANDY</h2><div class="row"><div id="qr"></div><div><b>Turnier live verfolgen</b><p class="muted tiny">QR-Code scannen und Spielstände, Tabellen und Turnierbaum ansehen.</p><button id="copyLink">LIVE-LINK KOPIEREN</button></div></div></section>
 
@@ -189,8 +197,8 @@ function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;',
 function id(){return Math.random().toString(36).slice(2,10)}
 function setView(which){if(which==='admin')document.body.classList.remove('ko-display');$('admin').classList.toggle('hidden',which!=='admin');$('liveBanner').classList.toggle('hidden',which==='admin');$('liveTabs').classList.toggle('hidden',which==='admin');['liveOverview','liveKo','liveQr','liveResults'].forEach(x=>$(x).classList.toggle('hidden',which==='admin'||!$(x).dataset.active));if(which==='admin'){document.body.classList.remove('group-display','matches-display');placeLiveQr();showAdmin('setup');}else showTab(tournamentFinished()?'results':'matches')}
 $('viewAdmin').onclick=()=>setView('admin');$('viewLive').onclick=()=>setView('live');
-function showTab(tab){if(tab==='results'&&!tournamentFinished())tab='matches';if(tab==='tables')tab='matches';document.body.classList.toggle('ko-display',tab==='ko');const overview=tab==='matches';document.body.classList.toggle('group-display',overview);document.body.classList.toggle('matches-display',overview);document.querySelectorAll('#liveTabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));[['liveOverview','matches'],['liveKo','ko'],['liveQr','qrview'],['liveResults','results']].forEach(([id,t])=>{const el=$(id);el.classList.toggle('hidden',t!==tab);el.dataset.active=t===tab?'1':''});placeLiveQr();updateVerticalSize()}
-document.querySelectorAll('#liveTabs button').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+function showTab(tab){if(tab==='results'&&!tournamentFinished())tab='matches';if(tab==='tables')tab='matches';const switched=document.body.classList.contains('ko-display')!==(tab==='ko');if(switched){verticalDirection=1;verticalWait=Date.now()+2500;verticalManualUntil=0}document.body.classList.toggle('ko-display',tab==='ko');const overview=tab==='matches';document.body.classList.toggle('group-display',overview);document.body.classList.toggle('matches-display',overview);document.querySelectorAll('#liveTabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));[['liveOverview','matches'],['liveKo','ko'],['liveQr','qrview'],['liveResults','results']].forEach(([id,t])=>{const el=$(id);el.classList.toggle('hidden',t!==tab);el.dataset.active=t===tab?'1':''});placeLiveQr();updateVerticalSize()}
+document.querySelectorAll('#liveTabs button[data-tab]').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
 function showAdmin(tab){document.querySelectorAll('[data-admin]').forEach(b=>b.classList.toggle('active',b.dataset.admin===tab));['setup','players','finance','scores','cloud'].forEach(t=>$('admin'+t[0].toUpperCase()+t.slice(1)).classList.toggle('hidden',t!==tab))}
 document.querySelectorAll('[data-admin]').forEach(b=>b.onclick=()=>showAdmin(b.dataset.admin));
 function addPlayer(name){name=name.trim();if(!name)return;if(data.players.some(p=>p.toLowerCase()===name.toLowerCase()))return alert('Diesen Spieler gibt es bereits.');data.players.push(name);save()}
@@ -360,17 +368,19 @@ window.toggleGroupAuto=()=>{groupAuto=!groupAuto;groupLast=Date.now();const b=$(
 let verticalDirection=1,verticalWait=Date.now()+5000,verticalManualUntil=0;
 function placeLiveQr(){const qr=$('liveBottomQr'),t=$('liveOverview');if(verticalActive()&&!t.classList.contains('hidden')){let slot=t.querySelector('.scroll-qr-slot');if(!slot){slot=document.createElement('div');slot.className='scroll-qr-slot';t.appendChild(slot)}slot.appendChild(qr)}else document.querySelector('footer').before(qr)}
 function parkLiveQr(){const qr=$('liveBottomQr');if(qr)document.querySelector('footer').before(qr)}
-function verticalPanel(){return $('liveOverview')}
-function verticalActive(){return document.body.classList.contains('group-display')||document.body.classList.contains('matches-display')}
-function updateVerticalSize(){const t=verticalPanel();if(!verticalActive()||!t.clientWidth)return;const top=t.getBoundingClientRect().top;t.style.maxHeight=Math.max(180,window.innerHeight-top-12)+'px'}
+function verticalPanel(){return document.body.classList.contains('ko-display')?$('bracket'):$('liveOverview')}
+function verticalActive(){return document.body.classList.contains('group-display')||document.body.classList.contains('matches-display')||document.body.classList.contains('ko-display')}
+function updateVerticalSize(){const t=verticalPanel();if(!verticalActive()||!t.clientWidth)return;const top=t.getBoundingClientRect().top;const limit=Math.max(180,window.innerHeight-top-12)+'px';if(t.style.maxHeight!==limit)t.style.maxHeight=limit;if(t.id==='bracket'){const max=t.scrollHeight-t.clientHeight;$('koUp').disabled=t.scrollTop<=1;$('koDown').disabled=t.scrollTop>=max-2}}
 window.addEventListener('resize',updateVerticalSize);
-['liveOverview'].forEach(id=>['wheel','touchstart','touchmove'].forEach(event=>$(id).addEventListener(event,()=>verticalManualUntil=Date.now()+8000,{passive:true})));
-window.toggleVertical=()=>{groupAuto=!groupAuto;verticalWait=Date.now()+2000;const b=$('verticalAuto');if(b)b.textContent=groupAuto?'⏸ Pause':'▶ Auto'};
+['liveOverview','bracket'].forEach(id=>['wheel','touchstart','touchmove','pointerdown','keydown'].forEach(event=>$(id).addEventListener(event,()=>verticalManualUntil=Date.now()+8000,{passive:true})));
+window.toggleVertical=()=>{groupAuto=!groupAuto;verticalWait=Date.now()+2000;verticalManualUntil=0;const b=$('verticalAuto');if(b)b.textContent=groupAuto?'⏸ Pause':'▶ Auto'};
+window.moveKo=d=>{const t=$('bracket');verticalManualUntil=Date.now()+8000;verticalDirection=d;t.scrollTo({top:d<0?0:Math.max(0,t.scrollHeight-t.clientHeight),behavior:'smooth'})};
+$('bracket').addEventListener('scroll',()=>{if(document.body.classList.contains('ko-display'))updateVerticalSize()},{passive:true});
 setInterval(()=>{const t=verticalPanel();if(!verticalActive()||!t.clientWidth)return;updateVerticalSize();if(!groupAuto||Date.now()<verticalWait||Date.now()<verticalManualUntil)return;const max=t.scrollHeight-t.clientHeight;if(max<=2)return;if(verticalDirection>0&&t.scrollTop>=max-2){verticalDirection=-1;verticalWait=Date.now()+4000;return}if(verticalDirection<0&&t.scrollTop<=1){verticalDirection=1;verticalWait=Date.now()+4000;return}t.scrollTop+=verticalDirection*1},40);
 window.moveGroup=d=>{const t=$('liveTables').querySelector('.group-track');if(t)goGroup(Math.round(t.scrollLeft/Math.max(1,t.clientWidth))+d)};
 
 function renderDouble(){
- const host=$('bracket'),scrolls=[...host.querySelectorAll('.ko-scroll')].map(e=>e.scrollLeft);
+ const host=$('bracket'),previousTop=host.scrollTop,scrolls=[...host.querySelectorAll('.ko-scroll')].map(e=>e.scrollLeft);
  const n=usesGroups()?data.groups.reduce((sum,g)=>sum+Math.min(g.players.length,Number(data.qualify)),0):data.players.length;
  if(!data.generated||n<2){host.innerHTML='<p class="muted">Der Doppel-K.-o.-Baum wird nach Erstellung des Spielplans angezeigt.</p>';return}
  const g=doubleState(data.koSize||koBracketSize(n),data.deSeeds);
@@ -385,12 +395,12 @@ function renderDouble(){
  const tree=(rounds,lower=false)=>`<div class="ko-scroll ${lower?'de-lower':''}" tabindex="0"><div class="ko-tree" style="--ko-height:${Math.max(...rounds.map(r=>r.length))*112}px">${rounds.map((ids,i)=>`<section class="ko-round ${rounds[i+1]?.length===ids.length?'de-straight':''}"><h3>${esc(g.state.get(ids[0]).round.toUpperCase())}<br><span class="tiny muted">First to ${roundTarget(g.state.get(ids[0]))}</span></h3><div class="ko-round-body">${ids.map(id=>card(g.state.get(id))).join('')}</div></section>`).join('')}</div></div>`;
  const final=doubleFinal(),champion=koWinner(final);
  host.innerHTML=(champion?'<div class="ko-champion">🏆 TURNIERSIEGER · '+esc(champion)+'</div>':'')+(!data.deSeeds?'<p class="muted tiny">Die Spieler werden nach Abschluss der Gruppenphase eingetragen.</p>':'')+'<h3>GEWINNERBAUM</h3>'+tree(g.upper)+(g.lower.length?'<h3 style="margin-top:18px">VERLIERERBAUM</h3>'+tree(g.lower,true):'')+'<h3 style="margin-top:18px">FINALE</h3>'+tree([['D-F1'],['D-F2']])+'<p class="muted tiny">W = Gewinnerrunde, L = Verliererrunde. Das Entscheidungsfinale findet nur statt, wenn der Spieler aus der Verliererrunde das große Finale gewinnt.</p>';
- [...host.querySelectorAll('.ko-scroll')].forEach((el,i)=>el.scrollLeft=scrolls[i]||0);
+ [...host.querySelectorAll('.ko-scroll')].forEach((el,i)=>el.scrollLeft=scrolls[i]||0);host.scrollTop=previousTop;updateVerticalSize();
 }
 
 function renderKo(){
  if(usesDouble()){renderDouble();return}
- const host=$('bracket'),scroll=host.querySelector('.ko-scroll'),previousLeft=scroll?scroll.scrollLeft:0;
+ const host=$('bracket'),previousTop=host.scrollTop,scroll=host.querySelector('.ko-scroll'),previousLeft=scroll?scroll.scrollLeft:0;
  const actual=data.ko||[],n=(usesGroups()?data.groups.reduce((sum,g)=>sum+Math.min(g.players.length,Number(data.qualify)),0):data.players.length);
  if(!actual.length&&(!data.generated||n<2)){host.innerHTML='<p class="muted">Der K.-o.-Baum wird nach Erstellung des Spielplans angezeigt.</p>';return}
  let rounds,size,legacy=!data.koSize&&actual.length>0;
@@ -416,7 +426,7 @@ function renderKo(){
    return `<div class="ko-player ${cls}"><span>${esc(label)}</span><span class="ko-score">${m.status==='done'&&!isBye?score:'–'}</span></div>`;
  };
  host.innerHTML=(champion?'<div class="ko-champion">🏆 TURNIERSIEGER · '+esc(champion)+'</div>':'')+(!actual.length?'<p class="muted tiny">Die Spieler werden nach Abschluss der Gruppenphase eingetragen.</p>':'')+`<div class="ko-scroll" tabindex="0" aria-label="Vollständiger K.-o.-Turnierbaum"><div class="ko-tree" style="--ko-height:${Math.max(...stages.map(x=>x.length))*112}px">${stages.map((matches,j)=>`<section class="ko-round"><h3>${esc(rounds[j].toUpperCase())}<br><span class="tiny muted">First to ${roundTarget({round:rounds[j]})}</span></h3><div class="ko-round-body">${matches.map((m,i)=>`<div class="ko-node"><div class="ko-match ${m.status==='live'?'ko-live':m.placeholder?'ko-pending':''}"><div class="ko-meta"><span>SPIEL ${i+1} · FT ${matchTarget(m)}</span><span>${m.status==='live'?'● LIVE · BOARD '+m.board:m.status==='done'?(m.b==='FREILOS'?'FREILOS':'BEENDET'):m.placeholder?'AUSSTEHEND':'OFFEN'}</span></div>${player(m,'a',i,j)}${player(m,'b',i,j)}</div></div>`).join('')}</div></section>`).join('')}</div></div>`;
- host.querySelector('.ko-scroll').scrollLeft=previousLeft;
+ host.querySelector('.ko-scroll').scrollLeft=previousLeft;host.scrollTop=previousTop;updateVerticalSize();
 }
 
 function tournamentFinished(){
