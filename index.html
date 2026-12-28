@@ -213,10 +213,14 @@ body:has(.live-header) main.wrap{padding-top:10px}
   <p class="tiny muted" style="margin-top:18px">Zahlungsstatus und Preispool-Einstellungen werden nur lokal auf diesem Verwaltungsgerät gespeichert und nicht im öffentlichen Live-Link veröffentlicht.</p>
  </section>
  <section id="adminScores" class="card hidden"><h2>Ergebnisse eintragen</h2><div id="scoreEditor"></div></section>
- <section id="adminCloud" class="card hidden"><h2>Internet-Livebetrieb verbinden</h2><p class="muted tiny">Für Live-Synchronisation auf verschiedenen Handys benötigt die App eine Firebase-Realtime-Database und eine öffentlich erreichbare Hosting-Adresse. Ohne Cloud-Verbindung läuft sie lokal auf diesem Gerät.</p>
- <div class="notice">1. Erstelle ein Projekt unter <b>console.firebase.google.com</b> und aktiviere Realtime Database.<br>2. Kopiere die Web-App-Konfiguration hier hinein.<br>3. Stelle die Datenbankregeln passend zu deinem Sicherheitsbedarf ein. Die unten beschriebene offene Testregel ist nicht für sensible/private Daten geeignet.</div>
- <label style="margin-top:14px">FIREBASE WEB-APP-KONFIGURATION (JSON)</label><textarea id="firebaseConfig" rows="7" style="width:100%;background:#0e1013;color:#eee;border:1px solid #41454d;border-radius:9px;padding:10px;font:12px monospace" placeholder='{"apiKey":"...","authDomain":"...","databaseURL":"https://DEIN-PROJEKT-default-rtdb.europe-west1.firebasedatabase.app","projectId":"...","appId":"..."}'></textarea>
- <div class="row" style="margin-top:10px"><button class="primary" id="connectCloud">CLOUD VERBINDEN</button><button id="disconnectCloud">LOKALEN MODUS</button></div><p id="cloudStatus" class="muted tiny">Noch nicht verbunden.</p>
+ <section id="adminCloud" class="card hidden"><h2>Internet-Livebetrieb verbinden</h2>
+ <p class="muted tiny">Melde dich mit dem Administrator-Konto des Flight-Club-Firebase-Projekts an, um das Turnier online zu veröffentlichen. Ohne Anmeldung bleiben die Turnierdaten lokal erhalten.</p>
+ <form id="cloudLoginForm" autocomplete="on">
+  <div class="formrow"><div><label for="cloudEmail">ADMINISTRATOR-E-MAIL</label><input id="cloudEmail" type="email" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="E-Mail-Adresse" required></div><div><label for="cloudPassword">PASSWORT</label><input id="cloudPassword" type="password" name="password" autocomplete="current-password" placeholder="Firebase-Passwort" required></div></div>
+  <div class="row" style="margin-top:10px"><button type="submit" class="primary" id="connectCloud">CLOUD VERBINDEN</button><button type="button" id="resetCloudPassword" class="ghost">PASSWORT VERGESSEN?</button><button type="button" id="disconnectCloud">LOKALEN MODUS</button></div>
+ </form>
+ <p id="cloudStatus" class="muted tiny" role="status" aria-live="polite">Noch nicht verbunden.</p>
+ <details style="margin-top:14px"><summary class="muted tiny">Firebase-Konfiguration anzeigen</summary><label for="firebaseConfig" style="margin-top:10px">FIREBASE WEB-APP-KONFIGURATION (JSON)</label><textarea id="firebaseConfig" readonly rows="7" style="width:100%;background:#0e1013;color:#eee;border:1px solid #41454d;border-radius:9px;padding:10px;font:12px monospace"></textarea></details>
  <hr style="border-color:#333;margin:18px 0"><h3>Dein öffentlicher Live-Link</h3><div class="row"><div id="qrAdmin"></div><div style="flex:1;min-width:190px"><input id="publicUrl" readonly><button id="copyAdminLink" style="margin-top:8px">LINK KOPIEREN</button><p class="muted tiny">Nach dem Hochladen dieser HTML-Datei auf eine Hosting-Plattform zeigt der QR-Code auf die öffentliche Turnierseite.</p></div></div>
  </section>
 </section>
@@ -617,12 +621,65 @@ function viewerTournament(){const t=new URLSearchParams(location.search).get('t'
 function attachCloud(){if(!firebase.apps.length)firebase.initializeApp(fixedConfig);db=firebase.database();return db.ref('flightclub501/tournaments/'+(liveMode?viewerTournament():data.tournamentId||'default'))}
 function setLiveSync(t){$('liveSync').textContent=t}
 function receive(s){if(s.exists()){const privateFinance=!liveMode&&data.tournamentId===s.key?financeData():financeDefaults();const {finance:ignoredFinance,...remote}=s.val();data={...initial(),...remote,tournamentId:s.key,finance:privateFinance};for(const k of ['players','groups','matches','ko'])data[k]=data[k]||[];assignBoards();syncInputs();render();setLiveSync('Live · '+new Date().toLocaleTimeString('de-AT'));}else if(liveMode){$('phaseText').textContent='Turnier noch nicht veröffentlicht';}}
-$('connectCloud').onclick=async()=>{try{if(liveMode)return;const target=attachCloud();const email=prompt('Administrator E-Mail');if(!email)return;const pw=prompt('Administrator Passwort');if(!pw)return;await firebase.auth().signInWithEmailAndPassword(email,pw);const snap=await target.get();if(snap.exists()){if(!data.generated)receive(snap);else if(JSON.stringify(snap.val())!==JSON.stringify(publicData())&&!confirm('Lokale Turnierdaten online veröffentlichen? Abbrechen lädt den Online-Stand.'))receive(snap);}ref=target;localStorage.setItem('flightclubCloudEnabled','1');await publishCurrent(target);}catch(e){status('Verbindung fehlgeschlagen: '+e.message);alert(e.message)}};
-$('disconnectCloud').onclick=()=>{ref=null;localStorage.setItem('flightclubCloudEnabled','0');firebase.auth().signOut().catch(()=>{});status('Lokaler Modus aktiv.');setLiveSync('Nur lokal')};
+
+let cloudBusy=false;
+function cloudError(e){
+ const code=e?.code||'';
+ if(['auth/invalid-credential','auth/invalid-login-credentials','auth/wrong-password','auth/user-not-found'].includes(code))return 'E-Mail-Adresse oder Passwort wurden von Firebase nicht akzeptiert. Prüfe dein Administrator-Konto oder nutze „Passwort vergessen?“.';
+ if(code==='auth/invalid-email')return 'Bitte eine gültige E-Mail-Adresse eingeben.';
+ if(code==='auth/user-disabled')return 'Dieses Konto ist in Firebase deaktiviert. Bitte in der Firebase-Konsole prüfen.';
+ if(code==='auth/too-many-requests')return 'Zu viele Anmeldeversuche. Bitte warte etwas, bevor du es erneut versuchst.';
+ if(code==='auth/network-request-failed')return 'Netzwerkverbindung zu Firebase fehlgeschlagen. Prüfe die Internetverbindung.';
+ if(code==='auth/operation-not-allowed')return 'Die Anmeldung per E-Mail und Passwort ist im Firebase-Projekt nicht aktiviert.';
+ if(code==='auth/unauthorized-domain')return 'Diese Webadresse ist für die Firebase-Anmeldung nicht freigegeben.';
+ if(/permission.denied/i.test(code+' '+(e?.message||'')))return 'Anmeldung möglich, aber die Datenbank verweigert den Zugriff. Bitte die Firebase-Datenbankregeln prüfen.';
+ return e?.message||'Unbekannter Cloud-Fehler.';
+}
+function setCloudBusy(busy){
+ cloudBusy=busy;
+ ['connectCloud','resetCloudPassword','disconnectCloud'].forEach(id=>$(id).disabled=busy);
+}
+$('cloudLoginForm').addEventListener('submit',async e=>{
+ e.preventDefault();
+ if(liveMode||cloudBusy)return;
+ const email=$('cloudEmail').value.trim(),pw=$('cloudPassword').value;
+ if(!email||!pw)return;
+ setCloudBusy(true);status('Anmeldung bei Firebase …');
+ try{
+   const target=attachCloud();
+   await firebase.auth().signInWithEmailAndPassword(email,pw);
+   status('Angemeldet · prüfe Turnierdaten …');
+   const snap=await target.get();
+   if(snap.exists()){
+     if(!data.generated)receive(snap);
+     else if(JSON.stringify(snap.val())!==JSON.stringify(publicData())&&!confirm('Lokale Turnierdaten online veröffentlichen? Abbrechen lädt den Online-Stand.'))receive(snap);
+   }
+   await publishCurrent(target);
+   ref=target;localStorage.setItem('flightclubCloudEnabled','1');
+ }catch(e){
+   status('Verbindung fehlgeschlagen: '+cloudError(e)+(e?.code?' ('+e.code+')':''));
+ }finally{
+   $('cloudPassword').value='';setCloudBusy(false);
+ }
+});
+$('resetCloudPassword').onclick=async()=>{
+ if(liveMode||cloudBusy)return;
+ const field=$('cloudEmail'),email=field.value.trim();
+ if(!email||!field.checkValidity()){status('Gib zuerst die E-Mail-Adresse deines Firebase-Administrator-Kontos ein.');field.focus();return}
+ setCloudBusy(true);status('Fordere E-Mail zum Zurücksetzen an …');
+ const message='Wenn diese E-Mail-Adresse als Konto registriert ist, erhältst du eine Nachricht zum Zurücksetzen deines Passworts. Prüfe auch den Spam-Ordner.';
+ try{
+   attachCloud();
+   await firebase.auth().sendPasswordResetEmail(email);
+   status(message);
+ }catch(e){status(e?.code==='auth/user-not-found'?message:'Passwort zurücksetzen fehlgeschlagen: '+cloudError(e)+(e?.code?' ('+e.code+')':''))}
+ finally{setCloudBusy(false)}
+};
+$('disconnectCloud').onclick=()=>{ref=null;localStorage.setItem('flightclubCloudEnabled','0');try{firebase.auth().signOut().catch(()=>{})}catch{}$('cloudPassword').value='';status('Lokaler Modus aktiv.');setLiveSync('Nur lokal')};
 try{let c=localStorage.getItem(CFG);if(c)$('firebaseConfig').value=c}catch{}
 if(liveMode){$('siteHeader').classList.add('public-header');$('admin').classList.add('hidden');$('viewAdmin').classList.add('hidden');showTab('tables')}else setView('live');
 assignBoards();syncInputs();render();
 if(liveMode){try{const viewerRef=attachCloud();let lastSnapshot=null;const apply=s=>{const key=JSON.stringify(s.val());if(key!==lastSnapshot){receive(s);lastSnapshot=key}};const fail=e=>setLiveSync('Live-Fehler: '+e.message);viewerRef.on('value',apply,fail);db.ref('.info/connected').on('value',s=>{setLiveSync(s.val()?'Live · verbunden':'Offline · verbinde erneut …');if(s.val())refreshViewer()});let busy=false;async function refreshViewer(){if(busy||document.hidden)return;busy=true;try{apply(await viewerRef.get())}catch(e){fail(e)}finally{busy=false}}setInterval(refreshViewer,10000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshViewer()});window.addEventListener('pageshow',refreshViewer);window.addEventListener('online',refreshViewer)}catch(e){setLiveSync('Live-Fehler: '+e.message)}}
-else { $('firebaseConfig').value=JSON.stringify(fixedConfig,null,2);try{attachCloud();firebase.auth().onAuthStateChanged(async user=>{if(!user||localStorage.getItem('flightclubCloudEnabled')!=='1'){setLiveSync('Nur lokal · Cloud verbinden');return}if(ref)return;try{const target=attachCloud();const snap=await target.get();if(!data.generated&&snap.exists())receive(snap);ref=target;status('Cloud wieder verbunden');setLiveSync('Online · verbunden');if(!snap.exists())await publishCurrent(target)}catch(e){setLiveSync('Cloud-Fehler: '+e.message);status(e.message)}})}catch(e){setLiveSync('Cloud nicht verfügbar')}}
+else { $('firebaseConfig').value=JSON.stringify(fixedConfig,null,2);try{attachCloud();firebase.auth().onAuthStateChanged(async user=>{if(user?.email&&!$('cloudEmail').value)$('cloudEmail').value=user.email;if(cloudBusy)return;if(!user||localStorage.getItem('flightclubCloudEnabled')!=='1'){setLiveSync('Nur lokal · Cloud verbinden');return}if(ref)return;try{const target=attachCloud();const snap=await target.get();if(!data.generated&&snap.exists())receive(snap);ref=target;status('Cloud wieder verbunden');setLiveSync('Online · verbunden');if(!snap.exists())await publishCurrent(target)}catch(e){setLiveSync('Cloud-Fehler: '+e.message);status(e.message)}})}catch(e){setLiveSync('Cloud nicht verfügbar')}}
 </script>
 </body></html>
