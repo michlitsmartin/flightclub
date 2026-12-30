@@ -170,6 +170,46 @@ body:has(.live-header) main.wrap{padding-top:10px}
 #liveMatches .board .next-player-names{display:block;font-size:clamp(19px,1.7vw,29px);line-height:1.25;font-weight:750;color:#e5f5f5;overflow-wrap:anywhere;margin:4px 0}
 #liveMatches .board .live-leg-info{font-size:clamp(14px,1.1vw,19px);line-height:1.3}
 #liveMatches .board .next-match{margin-top:12px;padding-top:10px;border-top:1px solid #b4e9ef25}
+
+/* Readable knockout tree – compact columns and clear match states */
+.ko-scroll{padding:5px 4px 16px}
+.ko-tree{gap:28px}
+.ko-round{flex:1 0 220px;min-width:220px;max-width:330px}
+.ko-round h3{display:flex;flex-direction:column;justify-content:center;gap:4px;height:68px;min-height:68px;margin:0 0 7px;padding:8px 10px;background:#173940;border:1px solid #6bc9bc40;border-radius:11px;text-align:left;white-space:normal;font-size:clamp(14px,1.05vw,19px);line-height:1.1;letter-spacing:.025em}
+.ko-round h3 .ko-round-detail{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:11px;font-weight:600;letter-spacing:0;color:#d0e4e6}
+.ko-round h3 .ko-round-count{font-variant-numeric:tabular-nums;color:#a0fff0}
+.ko-round:last-child h3{border-color:#39cdbb80}
+.ko-match{border:1px solid #648b935f;border-radius:11px;background:#102b34;box-shadow:0 2px 6px #0003}
+.ko-match.ko-live{border:2px solid #37e0c3;box-shadow:0 0 0 2px #27e6ce18,0 3px 12px #0004}
+.ko-match.ko-state-done{border-color:#4b9e8e70}
+.ko-match.ko-pending{border:1px dashed #89a9ac55;background:#132a32;box-shadow:none}
+.ko-match.ko-state-void,.ko-match.ko-state-notneeded{opacity:.68}
+.ko-meta{gap:5px;align-items:center;padding:5px 7px;font-size:10px;letter-spacing:0;line-height:1.2;color:#bfd2d6}
+.ko-meta>span:first-child{flex-shrink:0;white-space:nowrap}
+.ko-status{display:inline-flex;align-items:center;justify-content:center;max-width:100%;padding:3px 6px;border-radius:5px;text-align:right;font-size:10px;font-weight:850;line-height:1.1;background:#69838b24;color:#c5d6d9}
+.ko-state-live .ko-status{background:#75f5e4;color:#082b2b}
+.ko-state-done .ko-status,.ko-state-bye .ko-status{background:#28614f80;color:#b1ffda}
+.ko-state-open .ko-status{background:#88703240;color:#ffe0a2}
+.ko-player{min-height:34px;padding:6px 8px;gap:8px;font-size:clamp(14px,1.03vw,18px);font-weight:750;color:#f0fbfc;line-height:1.15}
+.ko-player:first-of-type{border-radius:0}
+.ko-player:last-child{border-radius:0 0 10px 10px}
+.ko-player .ko-name{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;min-width:0;line-height:1.12}
+.ko-player.ko-winner{background:#1b795445;color:#adffda;font-weight:850;box-shadow:inset 3px 0 #53e5af}
+.ko-player.ko-loser{color:#bacbd0;font-weight:600}
+.ko-player.ko-unknown{color:#a5bbc2;font-size:clamp(12px,.9vw,15px);font-weight:550}
+.ko-score{display:inline-flex;align-items:center;justify-content:center;min-width:29px;height:25px;padding:0 5px;border-radius:5px;background:#051a2290;color:#d5edef;font-size:clamp(16px,1.2vw,21px);line-height:1;font-variant-numeric:tabular-nums}
+.ko-winner .ko-score{background:#2b654f;color:#c3ffe5}
+.ko-winner-mark{color:#72f1b1;margin-right:4px}
+.ko-round:not(:last-child) .ko-node:after,.ko-round:not(:last-child) .ko-node:before,.ko-round:not(:first-child) .ko-match:before{border-color:#76c8bcaa;border-width:2px}
+.ko-section{margin:0 0 20px}
+.ko-section-title{display:flex;align-items:center;gap:9px;padding:7px 10px;margin:0 0 6px;background:#123d3e;border-left:4px solid #45e6cb;border-radius:7px;color:#a0fff0;font-size:clamp(15px,1.15vw,20px);letter-spacing:.045em}
+.ko-section.lower .ko-section-title{background:#312c34;border-left-color:#edb777;color:#ffe0b6}
+.ko-section.lower .ko-round h3{background:#342f36;border-color:#bb987961;color:#ffe0b6}
+.ko-section.finals .ko-section-title{background:#3a3326;border-left-color:#e4bf65;color:#ffe1a3}
+.ko-section.finals .ko-round h3{background:#3b3527;border-color:#e4bf6580;color:#ffe1a3}
+.ko-champion{font-size:clamp(18px,1.8vw,28px);border-color:#d6b563;background:linear-gradient(120deg,#64502c50,#123c39);color:#ffe7a7}
+@media(min-width:1450px){.ko-round{flex-basis:240px;min-width:240px}.ko-meta,.ko-status{font-size:12px}.ko-round h3 .ko-round-detail{font-size:13px}}
+@media(max-width:600px){.ko-round{flex-basis:204px;min-width:204px}.ko-player{font-size:14px}.ko-round h3{font-size:14px}}
 </style>
 </head>
 <body>
@@ -425,6 +465,17 @@ $('bracket').addEventListener('scroll',()=>{if(document.body.classList.contains(
 setInterval(()=>{const t=verticalPanel();if(!verticalActive()||!t.clientWidth)return;updateVerticalSize();if(!groupAuto||Date.now()<verticalWait||Date.now()<verticalManualUntil)return;const max=t.scrollHeight-t.clientHeight;if(max<=2)return;if(verticalDirection>0&&t.scrollTop>=max-2){verticalDirection=-1;verticalWait=Date.now()+4000;return}if(verticalDirection<0&&t.scrollTop<=1){verticalDirection=1;verticalWait=Date.now()+4000;return}t.scrollTop+=verticalDirection*1},40);
 window.moveGroup=d=>{const t=$('liveTables').querySelector('.group-track');if(t)goGroup(Math.round(t.scrollLeft/Math.max(1,t.clientWidth))+d)};
 
+
+function koRoundHeader(round,target,entries){
+ const playable=entries.filter(m=>!['void','notneeded','conditional'].includes(m.status));
+ const decided=playable.filter(m=>['done','bye'].includes(m.status)).length;
+ const count=playable.length?decided+'/'+playable.length+' entschieden':'';
+ return `<h3><span>${esc(round.toUpperCase())}</span><span class="ko-round-detail"><span>First to ${target}</span><span class="ko-round-count">${count}</span></span></h3>`;
+}
+function koPlayerRow(label,cls,score){
+ return `<div class="ko-player ${cls}"><span class="ko-name" title="${esc(label)}">${cls==='ko-winner'?'<span class="ko-winner-mark" aria-label="Sieger">✓</span>':''}${esc(label)}</span><span class="ko-score">${score}</span></div>`;
+}
+
 function renderDouble(){
  const host=$('bracket'),previousTop=host.scrollTop,scrolls=[...host.querySelectorAll('.ko-scroll')].map(e=>e.scrollLeft);
  const n=usesGroups()?data.groups.reduce((sum,g)=>sum+Math.min(g.players.length,Number(data.qualify)),0):data.players.length;
@@ -434,13 +485,13 @@ function renderDouble(){
  const source=ref=>ref.seed!==undefined?'Qualifikation offen':(ref.key==='winner'?'Sieger ':'Verlierer ')+short(ref.id);
  const card=node=>{
    const m=node.match,winner=node.winner;
-   const player=(key,ref)=>{const name=node[key+'Name'],label=name===null?'Freilos':name||source(ref);return `<div class="ko-player ${name&&winner?name===winner?'ko-winner':'ko-loser':!name?'ko-unknown':''}"><span>${esc(label)}</span><span class="ko-score">${m?.status==='done'?m[key+'Legs']:'–'}</span></div>`};
+   const player=(key,ref)=>{const name=node[key+'Name'],label=name===null?'Freilos':name||source(ref);return koPlayerRow(label,name&&winner?name===winner?'ko-winner':'ko-loser':!name?'ko-unknown':'',m?.status==='done'?m[key+'Legs']:'–')};
    const status={live:'● LIVE · BOARD '+m?.board,done:'BEENDET',open:'OFFEN',pending:'AUSSTEHEND',bye:'FREILOS',void:'ENTFÄLLT',conditional:'NUR BEI BEDARF',notneeded:'NICHT ERFORDERLICH'}[node.status];
-   return `<div class="ko-node"><div class="ko-match ${node.status==='live'?'ko-live':!m?'ko-pending':''}"><div class="ko-meta"><span>${short(node.id)} · FT ${matchTarget(m||node)}</span><span>${status}</span></div>${player('a',node.a)}${player('b',node.b)}</div></div>`;
+   return `<div class="ko-node"><div class="ko-match ko-state-${node.status} ${node.status==='live'?'ko-live':!m?'ko-pending':''}"><div class="ko-meta"><span>${short(node.id)} · FT ${matchTarget(m||node)}</span><span class="ko-status">${status}</span></div>${player('a',node.a)}${player('b',node.b)}</div></div>`;
  };
- const tree=(rounds,lower=false)=>`<div class="ko-scroll ${lower?'de-lower':''}" tabindex="0"><div class="ko-tree" style="--ko-height:${Math.max(...rounds.map(r=>r.length))*112}px">${rounds.map((ids,i)=>`<section class="ko-round ${rounds[i+1]?.length===ids.length?'de-straight':''}"><h3>${esc(g.state.get(ids[0]).round.toUpperCase())}<br><span class="tiny muted">First to ${roundTarget(g.state.get(ids[0]))}</span></h3><div class="ko-round-body">${ids.map(id=>card(g.state.get(id))).join('')}</div></section>`).join('')}</div></div>`;
+ const tree=(rounds,lower=false)=>`<div class="ko-scroll ${lower?'de-lower':''}" tabindex="0"><div class="ko-tree" style="--ko-height:${Math.max(...rounds.map(r=>r.length))*128}px">${rounds.map((ids,i)=>`<section class="ko-round ${rounds[i+1]?.length===ids.length?'de-straight':''}">${koRoundHeader(g.state.get(ids[0]).round,roundTarget(g.state.get(ids[0])),ids.map(id=>g.state.get(id)))}<div class="ko-round-body">${ids.map(id=>card(g.state.get(id))).join('')}</div></section>`).join('')}</div></div>`;
  const final=doubleFinal(),champion=koWinner(final);
- host.innerHTML=(champion?'<div class="ko-champion">🏆 TURNIERSIEGER · '+esc(champion)+'</div>':'')+(!data.deSeeds?'<p class="muted tiny">Die Spieler werden nach Abschluss der Gruppenphase eingetragen.</p>':'')+'<h3>GEWINNERBAUM</h3>'+tree(g.upper)+(g.lower.length?'<h3 style="margin-top:18px">VERLIERERBAUM</h3>'+tree(g.lower,true):'')+'<h3 style="margin-top:18px">FINALE</h3>'+tree([['D-F1'],['D-F2']])+'<p class="muted tiny">W = Gewinnerrunde, L = Verliererrunde. Das Entscheidungsfinale findet nur statt, wenn der Spieler aus der Verliererrunde das große Finale gewinnt.</p>';
+ host.innerHTML=(champion?'<div class="ko-champion">🏆 TURNIERSIEGER · '+esc(champion)+'</div>':'')+(!data.deSeeds?'<p class="muted tiny">Die Spieler werden nach Abschluss der Gruppenphase eingetragen.</p>':'')+'<section class="ko-section upper"><h3 class="ko-section-title">GEWINNERBAUM</h3>'+tree(g.upper)+'</section>'+(g.lower.length?'<section class="ko-section lower"><h3 class="ko-section-title">VERLIERERBAUM</h3>'+tree(g.lower,true)+'</section>':'')+'<section class="ko-section finals"><h3 class="ko-section-title">FINALE</h3>'+tree([['D-F1'],['D-F2']])+'</section>'+'<p class="muted tiny">W = Gewinnerrunde, L = Verliererrunde. Das Entscheidungsfinale findet nur statt, wenn der Spieler aus der Verliererrunde das große Finale gewinnt.</p>';
  [...host.querySelectorAll('.ko-scroll')].forEach((el,i)=>el.scrollLeft=scrolls[i]||0);host.scrollTop=previousTop;updateVerticalSize();
 }
 
@@ -469,9 +520,9 @@ function renderKo(){
    const name=m[key],winner=koWinner(m),score=m[key+'Legs'],isBye=m.b==='FREILOS';
    const label=name||(j===0?'Qualifikation offen':'Sieger Spiel '+(2*i+(key==='a'?1:2)));
    const cls=!name?'ko-unknown':winner?(winner===name?'ko-winner':'ko-loser'):'';
-   return `<div class="ko-player ${cls}"><span>${esc(label)}</span><span class="ko-score">${m.status==='done'&&!isBye?score:'–'}</span></div>`;
+   return koPlayerRow(label,cls,m.status==='done'&&!isBye?score:'–');
  };
- host.innerHTML=(champion?'<div class="ko-champion">🏆 TURNIERSIEGER · '+esc(champion)+'</div>':'')+(!actual.length?'<p class="muted tiny">Die Spieler werden nach Abschluss der Gruppenphase eingetragen.</p>':'')+`<div class="ko-scroll" tabindex="0" aria-label="Vollständiger K.-o.-Turnierbaum"><div class="ko-tree" style="--ko-height:${Math.max(...stages.map(x=>x.length))*112}px">${stages.map((matches,j)=>`<section class="ko-round"><h3>${esc(rounds[j].toUpperCase())}<br><span class="tiny muted">First to ${roundTarget({round:rounds[j]})}</span></h3><div class="ko-round-body">${matches.map((m,i)=>`<div class="ko-node"><div class="ko-match ${m.status==='live'?'ko-live':m.placeholder?'ko-pending':''}"><div class="ko-meta"><span>SPIEL ${i+1} · FT ${matchTarget(m)}</span><span>${m.status==='live'?'● LIVE · BOARD '+m.board:m.status==='done'?(m.b==='FREILOS'?'FREILOS':'BEENDET'):m.placeholder?'AUSSTEHEND':'OFFEN'}</span></div>${player(m,'a',i,j)}${player(m,'b',i,j)}</div></div>`).join('')}</div></section>`).join('')}</div></div>`;
+ host.innerHTML=(champion?'<div class="ko-champion">🏆 TURNIERSIEGER · '+esc(champion)+'</div>':'')+(!actual.length?'<p class="muted tiny">Die Spieler werden nach Abschluss der Gruppenphase eingetragen.</p>':'')+`<div class="ko-scroll" tabindex="0" aria-label="Vollständiger K.-o.-Turnierbaum"><div class="ko-tree" style="--ko-height:${Math.max(...stages.map(x=>x.length))*128}px">${stages.map((matches,j)=>`<section class="ko-round">${koRoundHeader(rounds[j],roundTarget({round:rounds[j]}),matches)}<div class="ko-round-body">${matches.map((m,i)=>`<div class="ko-node"><div class="ko-match ko-state-${m.status} ${m.status==='live'?'ko-live':m.placeholder?'ko-pending':''}"><div class="ko-meta"><span>SPIEL ${i+1} · FT ${matchTarget(m)}</span><span class="ko-status">${m.status==='live'?'● LIVE · BOARD '+m.board:m.status==='done'?(m.b==='FREILOS'?'FREILOS':'BEENDET'):m.placeholder?'AUSSTEHEND':'OFFEN'}</span></div>${player(m,'a',i,j)}${player(m,'b',i,j)}</div></div>`).join('')}</div></section>`).join('')}</div></div>`;
  host.querySelector('.ko-scroll').scrollLeft=previousLeft;host.scrollTop=previousTop;updateVerticalSize();
 }
 
