@@ -210,6 +210,35 @@ body:has(.live-header) main.wrap{padding-top:10px}
 .ko-champion{font-size:clamp(18px,1.8vw,28px);border-color:#d6b563;background:linear-gradient(120deg,#64502c50,#123c39);color:#ffe7a7}
 @media(min-width:1450px){.ko-round{flex-basis:240px;min-width:240px}.ko-meta,.ko-status{font-size:12px}.ko-round h3 .ko-round-detail{font-size:13px}}
 @media(max-width:600px){.ko-round{flex-basis:204px;min-width:204px}.ko-player{font-size:14px}.ko-round h3{font-size:14px}}
+
+/* Large, touch-friendly score entry in the administration area */
+body.score-display main.wrap{max-width:1550px;width:100%}
+#adminScores{padding:clamp(12px,1.5vw,24px)}
+#adminScores>h2{font-size:clamp(21px,1.8vw,30px);margin-bottom:16px}
+#scoreEditor .score-toolbar{margin-bottom:16px;gap:12px}
+#scoreEditor .score-toolbar h3{margin:0;font-size:clamp(16px,1.25vw,22px)}
+#scoreEditor .score-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+#scoreEditor .score-grid>.span-6{grid-column:auto;min-width:0}
+#scoreEditor .score-board{padding:clamp(12px,1.1vw,18px);min-width:0}
+#scoreEditor .score-board.score-active{border-color:#42d7bf85}
+#scoreEditor .score-board h3{margin:0 0 10px;display:flex;align-items:center;font-size:clamp(20px,1.7vw,28px);line-height:1.2}
+#scoreEditor .score-board h3 .pill{font-size:12px}
+#scoreEditor .score-match{padding:clamp(12px,1.1vw,18px);margin:0;min-width:0}
+#scoreEditor .score-board .score-match{border-color:#b4e9ef25}
+#scoreEditor .score-match .meta{font-size:clamp(12px,.9vw,15px);letter-spacing:.025em;line-height:1.3}
+#scoreEditor .score-versus{display:grid;grid-template-columns:minmax(0,1fr) 24px minmax(0,1fr);align-items:end;gap:10px;margin:12px 0}
+#scoreEditor .score-side{min-width:0;text-align:center;display:flex;flex-direction:column;justify-content:flex-end;align-self:stretch}
+#scoreEditor .score-side label,#scoreEditor .score-player-name{display:flex;align-items:center;justify-content:center;flex:1;min-height:44px;margin:0 0 9px;color:#efffff;font-weight:850;font-size:clamp(17px,1.45vw,26px);line-height:1.15;letter-spacing:0;overflow-wrap:anywhere;white-space:normal;text-align:center}
+#scoreEditor .score-side input{width:100%;height:clamp(62px,5.1vw,84px);padding:8px 4px;font-size:clamp(32px,3vw,48px);font-weight:850;line-height:1;text-align:center;font-variant-numeric:tabular-nums;color:#efffff;border:1px solid #6fcfc187;background:#071e28;border-radius:12px}
+#scoreEditor .score-side input:focus{border-color:#75f5e4;outline:2px solid #37d3bd70}
+#scoreEditor .score-divider{display:flex;align-items:center;justify-content:center;height:clamp(62px,5.1vw,84px);font-size:30px;font-weight:900;color:#9eb8bf}
+#scoreEditor .score-readout{display:flex;align-items:center;justify-content:center;height:clamp(62px,5.1vw,84px);font-size:clamp(32px,3vw,48px);color:#b4e5e9;font-weight:850;background:#071e28;border-radius:12px;font-variant-numeric:tabular-nums}
+#scoreEditor .score-readout.winner{color:#a0ffe0;background:#235e4866;box-shadow:inset 0 0 0 1px #63e3b795}
+#scoreEditor .score-save{width:100%;font-size:clamp(16px,1.25vw,21px);min-height:52px;padding:12px;border-radius:12px}
+#scoreEditor .score-tip{margin:0 0 14px;font-size:14px;color:#c0d8dd}
+#scoreEditor .score-free{color:#b0c5cc;font-size:16px;margin:8px 0}
+@media(max-width:850px){#scoreEditor .score-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:420px){#scoreEditor .score-versus{gap:6px;grid-template-columns:minmax(0,1fr) 14px minmax(0,1fr)}#scoreEditor .score-side label,#scoreEditor .score-player-name{font-size:16px}}
 </style>
 </head>
 <body>
@@ -281,11 +310,11 @@ function publishCurrent(target){status('Synchronisiere …');return target.set(p
 function status(t){$('cloudStatus').textContent=t}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function id(){return Math.random().toString(36).slice(2,10)}
-function setView(which){$('siteHeader').classList.toggle('live-header',which!=='admin');if(which==='admin')document.body.classList.remove('ko-display');$('admin').classList.toggle('hidden',which!=='admin');$('liveBanner').classList.toggle('hidden',which==='admin');$('liveTabs').classList.toggle('hidden',which==='admin');['liveOverview','liveKo','liveQr','liveResults'].forEach(x=>$(x).classList.toggle('hidden',which==='admin'||!$(x).dataset.active));if(which==='admin'){document.body.classList.remove('group-display','matches-display');placeLiveQr();showAdmin('setup');}else showTab(tournamentFinished()?'results':'matches')}
+function setView(which){if(which!=='admin')document.body.classList.remove('score-display');$('siteHeader').classList.toggle('live-header',which!=='admin');if(which==='admin')document.body.classList.remove('ko-display');$('admin').classList.toggle('hidden',which!=='admin');$('liveBanner').classList.toggle('hidden',which==='admin');$('liveTabs').classList.toggle('hidden',which==='admin');['liveOverview','liveKo','liveQr','liveResults'].forEach(x=>$(x).classList.toggle('hidden',which==='admin'||!$(x).dataset.active));if(which==='admin'){document.body.classList.remove('group-display','matches-display');placeLiveQr();showAdmin('setup');}else showTab(tournamentFinished()?'results':'matches')}
 $('viewAdmin').onclick=()=>setView('admin');$('viewLive').onclick=()=>setView('live');
 function showTab(tab){if(tab==='results'&&!tournamentFinished())tab='matches';if(tab==='tables')tab='matches';const switched=document.body.classList.contains('ko-display')!==(tab==='ko');if(switched){verticalDirection=1;verticalWait=Date.now()+2500;verticalManualUntil=0}document.body.classList.toggle('ko-display',tab==='ko');const overview=tab==='matches';document.body.classList.toggle('group-display',overview);document.body.classList.toggle('matches-display',overview);document.querySelectorAll('#liveTabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));[['liveOverview','matches'],['liveKo','ko'],['liveQr','qrview'],['liveResults','results']].forEach(([id,t])=>{const el=$(id);el.classList.toggle('hidden',t!==tab);el.dataset.active=t===tab?'1':''});placeLiveQr();updateVerticalSize()}
 document.querySelectorAll('#liveTabs button[data-tab]').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
-function showAdmin(tab){document.querySelectorAll('[data-admin]').forEach(b=>b.classList.toggle('active',b.dataset.admin===tab));['setup','players','finance','scores','cloud'].forEach(t=>$('admin'+t[0].toUpperCase()+t.slice(1)).classList.toggle('hidden',t!==tab))}
+function showAdmin(tab){document.body.classList.toggle('score-display',tab==='scores');document.querySelectorAll('[data-admin]').forEach(b=>b.classList.toggle('active',b.dataset.admin===tab));['setup','players','finance','scores','cloud'].forEach(t=>$('admin'+t[0].toUpperCase()+t.slice(1)).classList.toggle('hidden',t!==tab))}
 document.querySelectorAll('[data-admin]').forEach(b=>b.onclick=()=>showAdmin(b.dataset.admin));
 function addPlayer(name){name=name.trim();if(!name)return;if(data.players.some(p=>p.toLowerCase()===name.toLowerCase()))return alert('Diesen Spieler gibt es bereits.');data.players.push(name);save()}
 $('addPlayer').onclick=()=>{addPlayer($('newPlayer').value);$('newPlayer').value=''};
@@ -441,10 +470,35 @@ function advanceKo(m){
  for(let i=0;i<winners.length;i+=2)if(winners[i+1])next.push({id:id(),round:rounds[idx+1],a:winners[i],b:winners[i+1],aLegs:null,bLegs:null,status:'open'});
  data.ko.push(...next);
 }
-function matchEditor(m,readonly=false){let done=m.status==='done';return `<div class="match"><div class="row between"><span class="meta">${m.round==='group'?'GRUPPE '+m.group:m.round.toUpperCase()} ${m.board?' · BOARD '+m.board:''} · FIRST TO ${matchTarget(m)}</span><span class="${done?'pill':'muted tiny'}">${done?'BEENDET':'OFFEN'}</span></div><div class="row between" style="margin-top:8px"><strong>${esc(m.a)}</strong><span class="score">${done?m.aLegs:'–'} : ${done?m.bLegs:'–'}</span><strong>${esc(m.b)}</strong></div>${done||liveMode||readonly?'':`<div class="formrow" style="margin-top:10px"><div><label>LEGS ${esc(m.a)}</label><input type="number" min="0" max="${matchTarget(m)}" id="a_${m.id}" placeholder="0"></div><div><label>LEGS ${esc(m.b)}</label><input type="number" min="0" max="${matchTarget(m)}" id="b_${m.id}" placeholder="0"></div></div><button class="primary" style="margin-top:9px;width:100%" onclick="submitScore('${m.id}',this)">ERGEBNIS SPEICHERN</button>`}</div>`}
-window.submitScore=(mid,button)=>{if(liveMode)return;const fields=button.closest('.match').querySelectorAll('input[type=number]');if(fields.length!==2||Array.from(fields).some(f=>f.value.trim()===''))return alert('Bitte beide Leg-Zahlen eingeben.');record(mid,Number(fields[0].value),Number(fields[1].value))};
-function renderScores(){const host=$('scoreEditor');if(tournamentFinished()){host.innerHTML=placementMarkup()+'<button onclick="showAllScores()">ALLE SPIELE</button>';return}if(!data.generated){host.innerHTML='<p class="muted">Zuerst Spieler eintragen und Spielplan erstellen.</p>';return}const active=[...data.matches,...data.ko].filter(m=>m.status==='live');host.innerHTML=`<div class="row between"><h3>AKTUELLE SPIELE · ERGEBNISEINGABE</h3><span class="pill">${active.length} / ${boardCount()} BOARDS AKTIV</span><button onclick="showAllScores()">ALLE SPIELE</button></div><div class="grid">${Array.from({length:boardCount()},(_,i)=>{const m=active.find(x=>x.board===i+1);return `<div class="span-6 board"><h3>BOARD ${i+1}<span class="tiny muted">${m?'● LIVE':'FREI'}</span></h3>${m?matchEditor(m):'<p class="muted">Derzeit kein laufendes Spiel.</p>'}</div>`}).join('')}</div><p class="muted tiny">${[...data.matches,...data.ko].filter(m=>m.status==='done').length} von ${data.matches.length+data.ko.length} geplanten Spielen beendet</p>`}
-window.showAllScores=()=>{$('scoreEditor').innerHTML=`<div class="row"><button onclick="renderScores()">ZURÜCK ZU AKTUELLEN BOARDS</button></div><div class="grid">${[...data.matches,...data.ko].map(m=>`<div class="span-6">${matchEditor(m,true)}</div>`).join('')}</div>`}
+function matchEditor(m,readonly=false){
+ const done=m.status==='done',editable=!done&&!liveMode&&!readonly,target=matchTarget(m),winner=done?koWinner(m):null;
+ const player=(key,name)=>{
+   const fieldId=key+'_'+m.id,score=m[key+'Legs'];
+   return editable?`<div class="score-side"><label for="${esc(fieldId)}">${esc(name)}</label><input id="${esc(fieldId)}" name="${key}" type="number" inputmode="numeric" min="0" max="${target}" step="1" value="0" placeholder="0" onfocus="this.select()" aria-label="Legs ${esc(name)}"></div>`:`<div class="score-side"><strong class="score-player-name">${esc(name)}</strong><div class="score-readout ${winner===name?'winner':''}">${done?score:'–'}</div></div>`;
+ };
+ const body=`<div class="row between"><span class="meta">${m.round==='group'?'GRUPPE '+esc(m.group):esc(m.round.toUpperCase())}${readonly&&m.board?' · BOARD '+m.board:''} · FIRST TO ${target}</span><span class="${done||m.status==='live'?'pill':'muted tiny'}">${done?'BEENDET':m.status==='live'?'● LIVE':'OFFEN'}</span></div><div class="score-versus">${player('a',m.a)}<div class="score-divider" aria-hidden="true">:</div>${player('b',m.b)}</div>${editable?'<button class="primary score-save" type="submit">ERGEBNIS SPEICHERN</button>':''}`;
+ return editable?`<form class="match score-match" data-match-id="${esc(m.id)}" autocomplete="off" onsubmit="event.preventDefault();submitScore(this.dataset.matchId,this)">${body}</form>`:`<div class="match score-match">${body}</div>`;
+}
+window.submitScore=(mid,button)=>{
+ if(liveMode)return;
+ const m=[...data.matches,...data.ko].find(x=>x.id===mid);if(!m||m.status==='done')return;
+ const fields=button.closest('.match').querySelectorAll('input[type=number]');
+ if(fields.length!==2)return;
+ if(Array.from(fields).some(f=>f.validity?.badInput))return alert('Bitte gültige Leg-Zahlen eingeben.');
+ const values=Array.from(fields,f=>{if(f.value.trim()==='')f.value='0';return Number(f.value)});
+ record(mid,values[0],values[1]);
+};
+function renderScores(){
+ const host=$('scoreEditor');
+ if(tournamentFinished()){host.innerHTML=placementMarkup()+'<button onclick="showAllScores()">ALLE SPIELE</button>';return}
+ if(!data.generated){host.innerHTML='<p class="muted">Zuerst Spieler eintragen und Spielplan erstellen.</p>';return}
+ const draft=host.dataset.tournament===data.tournamentId?new Map([...host.querySelectorAll('.score-match input[type=number]')].map(e=>[e.id,e.value])):new Map();
+ host.dataset.tournament=data.tournamentId;
+ const active=[...data.matches,...data.ko].filter(m=>m.status==='live');
+ host.innerHTML=`<div class="row between score-toolbar"><h3>AKTUELLE SPIELE</h3><span class="pill">${active.length} / ${boardCount()} BOARDS AKTIV</span><button onclick="showAllScores()">ALLE SPIELE</button></div><p class="score-tip">Die Leg-Felder stehen automatisch auf 0. Bei einem Sieg zu null musst du nur die Gewinnlegs des Siegers eingeben.</p><div class="score-grid">${Array.from({length:boardCount()},(_,i)=>{const m=active.find(x=>x.board===i+1);return `<div class="span-6 board score-board ${m?'score-active':''}"><h3>BOARD ${i+1}<span class="${m?'pill':'tiny muted'}">${m?'● LIVE':'FREI'}</span></h3>${m?matchEditor(m):'<p class="score-free">Derzeit kein laufendes Spiel.</p>'}</div>`}).join('')}</div><p class="muted tiny">${[...data.matches,...data.ko].filter(m=>m.status==='done').length} von ${data.matches.length+data.ko.length} geplanten Spielen beendet</p>`;
+ host.querySelectorAll('.score-match input[type=number]').forEach(e=>{if(draft.has(e.id))e.value=draft.get(e.id)});
+}
+window.showAllScores=()=>{$('scoreEditor').innerHTML=`<div class="row score-toolbar"><button onclick="renderScores()">ZURÜCK ZU AKTUELLEN BOARDS</button></div><div class="score-grid">${[...data.matches,...data.ko].map(m=>`<div class="span-6">${matchEditor(m,true)}</div>`).join('')}</div>`};
 function renderMatches(){parkLiveQr();if(tournamentFinished()){$('liveMatches').innerHTML='<div class="span-12 card"><div class="row between"><h2>TURNIER BEENDET</h2><button class="primary" onclick="showTab(\'results\')">PLATZIERUNGEN ANZEIGEN</button></div></div>';placeLiveQr();updateVerticalSize();return}const savedTop=$('liveOverview').scrollTop;let open=[...data.matches,...data.ko].filter(m=>m.status==='open');let live=[...data.matches,...data.ko].filter(m=>m.status==='live');$('liveMatches').innerHTML=`<div class="span-12"><div class="row between"><h2>JETZT & ALS NÄCHSTES</h2><span class="pill">${boardCount()} BOARDS</span></div></div>${Array.from({length:boardCount()},(_,i)=>{let current=live.find(m=>m.board===i+1);let next=nextForBoard(i+1,open);return `<div class="span-6 board"><h3>BOARD ${i+1}<span class="muted tiny">${current?(current.round==='group'?'GRUPPE '+current.group:'K.-O.'):(!allDone()?data.groups.filter(g=>groupBoard(g.name)===i+1).map(g=>'GRUPPE '+g.name).join(' / ')||'FREI':'FREI')}</span></h3>${current?`<div class="now">● ${current.status==='live'?'JETZT':'ALS NÄCHSTES'}</div><b class="live-player-names">${esc(current.a)} vs ${esc(current.b)}</b><div class="live-leg-info muted">First to ${matchTarget(current)}</div>`:'<span class="muted">Derzeit kein Spiel geplant.</span>'}<div class="next-match"><div class="next-label muted">ALS NÄCHSTES</div><b class="next-player-names">${next?esc(next.a+' vs '+next.b):'—'}</b>${next?`<div class="live-leg-info muted">First to ${matchTarget(next)}</div>`:''}</div></div>`}).join('')}${!data.generated?'<div class="span-12 notice">Turnier ist noch nicht gestartet. In der Verwaltung Spieler eintragen und Spielplan erstellen.</div>':''}`;placeLiveQr();$('liveOverview').scrollTop=savedTop;updateVerticalSize()}
 var groupAuto=true,groupLast=Date.now(),groupIndex=0;
 function renderTables(){parkLiveQr();const host=$('liveTables');if(!usesGroups()){host.innerHTML='';placeLiveQr();return}const savedTop=$('liveOverview').scrollTop;host.innerHTML='<div class="span-12"><h2>GRUPPENTABELLEN</h2></div>'+(data.groups.length?data.groups.map(g=>{let rows=standings(g);return `<div class="card group-overview"><div class="row between"><h2>GRUPPE ${g.name}</h2><span class="muted tiny">${g.players.length} Spieler</span></div><div class="table-scroll"><table><thead><tr><th>#</th><th>SPIELER</th><th>SP</th><th>S</th><th>N</th><th>LEGS</th><th>+/-</th><th>PKT</th></tr></thead><tbody>${rows.map((r,i)=>`<tr class="${i<data.qualify?'top':''}"><td>${i+1}</td><td><b>${esc(r.name)}</b></td><td>${r.sp}</td><td>${r.w}</td><td>${r.l}</td><td>${r.for}:${r.against}</td><td>${r.for-r.against>0?'+':''}${r.for-r.against}</td><td><b>${r.pts}</b></td></tr>`).join('')}</tbody></table></div></div>`}).join(''):'<div class="span-12 card muted">Noch keine Gruppentabellen vorhanden.</div>');placeLiveQr();$('liveOverview').scrollTop=savedTop;updateVerticalSize()}
